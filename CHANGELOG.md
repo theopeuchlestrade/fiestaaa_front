@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-12-07
+
+### Security
+
+- Refresh the pinned Nginx stable runtime to 1.30.8 on Alpine.
+
+### Dependencies
+
+- Build with Flutter 3.50.0 and Dart 3.14.
+- Update compatible application dependencies, including GoRouter, Flutter SVG, local notifications and Sentry.
+- Retain Firebase Core 4.15.2 and Messaging 16.7.1 for compatibility with Google Sign-In on iOS.
+
+### Build
+
+- Adopt the Android Gradle plugin's built-in Kotlin support and Swift Package Manager for iOS dependencies.
+
 ## [0.9.3] - 2026-11-02
 
 ### Fixed
