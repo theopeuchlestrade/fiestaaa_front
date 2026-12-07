@@ -1,6 +1,6 @@
 # Dart VM lines coverage
 
-Commit: `ad9d38f27ce1c782381ef77a9b3d896ef7be14ef` · 2026-12-07T15:22:34.476Z
+Commit: `f820cab32fce4eb90a8f1d5f32485338b717d7cc` · 2026-12-07T15:41:14.997Z
 
 | Measure | Covered / total | Coverage | Enforced / target |
 |---|---:|---:|---:|
@@ -75,4 +75,4 @@ Result: **passed**.
 
 Coverage does not certify native providers, physical devices or store delivery.
 
-[Source CI](https://github.com/theopeuchlestrade/fiestaaa_front/actions/runs/47852338286)
+[Source CI](https://github.com/theopeuchlestrade/fiestaaa_front/actions/runs/47856251814)
