@@ -122,12 +122,16 @@ worker_dir=build/web/assets/packages/flutter_local_notifications_web/web
 cp "${worker_dir}"/notifications_service_worker.*.js "${worker_dir}/notifications_service_worker.js"
 BASH
 
-# Pinned Nginx stable runtime image for production serving (1.30.6-alpine)
+# Pinned Nginx stable runtime image for production serving (1.30.8-alpine)
 FROM nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3 AS runtime
 # This immutable base already includes libexpat 2.9.0-r0 and pcre2 10.49-r0.
 # Keep those fixes in the pinned image rather than requesting obsolete APKs.
 # Patch the remaining fixable HIGH findings without relaxing the scan gate.
-RUN apk add --no-cache brotli-libs=1.2.1-r0 curl=8.23.0-r0 libcurl=8.23.0-r0
+RUN apk add --no-cache \
+    brotli-libs=1.2.1-r0 curl=8.23.0-r0 libcurl=8.23.0-r0 \
+    busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
+    libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
+    libxml2=2.13.9-r5
 LABEL org.opencontainers.image.source="https://github.com/theopeuchlestrade/fiestaaa_front"
 COPY --from=build /app/build/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/build/web /usr/share/nginx/html

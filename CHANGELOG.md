@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-07
+
+### Security
+
+- Update BusyBox and its companion packages to 1.37.0-r32 for CVE-2026-140044.
+- Update the OpenSSL libraries to 3.5.10-r0 for CVE-2026-107494 and CVE-2026-124709.
+- Update libxml2 to 2.13.9-r5 to address the remaining fixable HIGH findings in the web runtime.
+
 ## [0.9.4] - 2026-12-07
 
 ### Security
