@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-12-15
+
+### Changed
+
+- Update material_ui, http, cupertino_http, sentry_flutter and go_router while retaining Firebase versions compatible with Google Sign-In on iOS.
+- Update Playwright to 1.66.0 for browser tests.
+- Align the OpenAPI snapshot with backend v0.6.4.
+
 ## [0.9.5] - 2026-12-07
 
 ### Security
