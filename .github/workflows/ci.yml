@@ -423,23 +423,32 @@ jobs:
           flutter build ios --config-only --release --no-codesign --dart-define-from-file=.env.ci
           flutter build macos --config-only --debug --dart-define-from-file=.env.ci
 
+      # Warm the dependency builds outside tracing. Reuse exactly the same
+      # settings for the traced pass, including the SwiftPM and Pods caches.
+      - name: Build unsigned Apple apps
+        run: &build-apple |
+          xcodebuild -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
+            -derivedDataPath "$RUNNER_TEMP/ios" -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -quiet -workspace macos/Runner.xcworkspace -scheme Runner \
+            -derivedDataPath "$RUNNER_TEMP/macos" -configuration Debug \
+            -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO build
+
+      - name: Invalidate only the app targets for Swift extraction
+        run: |
+          for platform in ios macos; do
+            mv "$RUNNER_TEMP/$platform/Build/Intermediates.noindex/Runner.build" \
+              "$RUNNER_TEMP/$platform-untraced.build"
+          done
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: swift
           build-mode: manual
 
-      - name: Build unsigned iOS app
-        run: |
-          xcodebuild -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
-            -configuration Release -destination 'generic/platform=iOS' \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-
-      - name: Build macOS runner for Swift analysis
-        run: |
-          xcodebuild -quiet -workspace macos/Runner.xcworkspace -scheme Runner \
-            -configuration Debug -destination 'platform=macOS,arch=arm64' \
-            CODE_SIGNING_ALLOWED=NO build
+      - name: Trace iOS and macOS Runner builds
+        run: *build-apple
 
       - name: Analyze with CodeQL
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
