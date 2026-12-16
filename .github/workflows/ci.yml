@@ -416,6 +416,13 @@ jobs:
       - name: Reset SwiftPM artifact cache
         run: rm -rf "$HOME/Library/Caches/org.swift.swiftpm/artifacts"
 
+      # Generate the Flutter settings, plugin registrants and CocoaPods file lists
+      # before tracing. Run Xcode directly so CodeQL observes the Swift compiler.
+      - name: Configure Flutter workspaces
+        run: |
+          flutter build ios --config-only --release --no-codesign --dart-define-from-file=.env.ci
+          flutter build macos --config-only --debug --dart-define-from-file=.env.ci
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
@@ -423,10 +430,16 @@ jobs:
           build-mode: manual
 
       - name: Build unsigned iOS app
-        run: flutter build ios --release --no-codesign --dart-define-from-file=.env.ci
+        run: |
+          xcodebuild -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 
       - name: Build macOS runner for Swift analysis
-        run: flutter build macos --debug --dart-define-from-file=.env.ci
+        run: |
+          xcodebuild -quiet -workspace macos/Runner.xcworkspace -scheme Runner \
+            -configuration Debug -destination 'platform=macOS,arch=arm64' \
+            CODE_SIGNING_ALLOWED=NO build
 
       - name: Analyze with CodeQL
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
