@@ -414,37 +414,27 @@ jobs:
       - name: Reset SwiftPM artifact cache
         run: rm -rf "$HOME/Library/Caches/org.swift.swiftpm/artifacts"
 
-      # Generate the Flutter settings, plugin registrants and CocoaPods file lists
-      # before tracing. Run Xcode directly so CodeQL observes the Swift compiler.
-      - name: Configure Flutter workspaces
-        run: |
-          flutter build ios --config-only --release --no-codesign --dart-define-from-file=.env.ci
-          flutter build macos --config-only --debug --dart-define-from-file=.env.ci
+      - name: Build unsigned iOS app
+        run: flutter build ios --release --no-codesign --dart-define-from-file=.env.ci
 
-      # Warm the dependency builds outside tracing. Reuse exactly the same
-      # settings for the traced pass, including the SwiftPM and Pods caches.
-      - name: Build unsigned Apple apps
-        run: &build-apple |
-          # Match the architecture of Xcode under CodeQL on Apple Silicon.
-          # The generic destinations still build arm64 application binaries.
+      - name: Configure Flutter macOS workspace
+        run: flutter build macos --config-only --debug --dart-define-from-file=.env.ci
+
+      # Match the host architecture of Xcode under CodeQL. Build dependencies
+      # first, then invalidate just the app target for Swift extraction.
+      - name: Build macOS dependencies and app
+        run: &build-macos |
           build=(xcodebuild)
           if [[ -z "${CODEQL_EXTRACTOR_SWIFT_ROOT:-}" ]]; then
             build=(arch -x86_64 xcodebuild)
           fi
-          "${build[@]}" -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
-            -derivedDataPath "$RUNNER_TEMP/ios" -configuration Release \
-            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
           "${build[@]}" -quiet -workspace macos/Runner.xcworkspace -scheme Runner \
             -derivedDataPath "$RUNNER_TEMP/macos" -configuration Debug \
             -destination 'generic/platform=macOS' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO build
 
-      - name: Invalidate only the app targets for Swift extraction
-        run: |
-          for platform in ios macos; do
-            mv "$RUNNER_TEMP/$platform/Build/Intermediates.noindex/Runner.build" \
-              "$RUNNER_TEMP/$platform-untraced.build"
-          done
+      - name: Invalidate macOS app target
+        run: mv "$RUNNER_TEMP/macos/Build/Intermediates.noindex/Runner.build" "$RUNNER_TEMP/macos-untraced.build"
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
@@ -452,8 +442,21 @@ jobs:
           languages: swift
           build-mode: manual
 
-      - name: Trace iOS and macOS Runner builds
-        run: *build-apple
+      - name: Trace iOS Runner and Apple tests
+        run: source scripts/codeql-swift.sh
+
+      - name: Trace macOS Runner
+        run: *build-macos
+
+      - name: Check Swift source coverage
+        run: |
+          git ls-files 'ios/Runner/*.swift' 'macos/Runner/*.swift' 'ios/RunnerTests/*.swift' 'macos/RunnerTests/*.swift' |
+          while IFS= read -r file; do
+            if [[ -z "$(find "$CODEQL_EXTRACTOR_SWIFT_SOURCE_ARCHIVE_DIR" -path "*/$file" -print -quit)" ]]; then
+              echo "::error file=$file::Swift file missing from CodeQL source archive"
+              exit 1
+            fi
+          done
 
       - name: Analyze with CodeQL
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
