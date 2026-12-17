@@ -127,9 +127,11 @@ FROM nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f666
 # This immutable base already includes libexpat 2.9.0-r0 and pcre2 10.49-r0.
 # Keep those fixes in the pinned image rather than requesting obsolete APKs.
 # Patch the remaining fixable HIGH findings without relaxing the scan gate.
+# Alpine replaces BusyBox revisions in place. Keep the security floor for
+# all three packages while allowing newer revisions from the same branch.
 RUN apk add --no-cache \
     brotli-libs=1.2.1-r0 curl=8.23.0-r0 libcurl=8.23.0-r0 \
-    busybox=1.37.0-r34 busybox-binsh=1.37.0-r34 ssl_client=1.37.0-r34 \
+    "busybox>=1.37.0-r35" "busybox-binsh>=1.37.0-r35" "ssl_client>=1.37.0-r35" \
     libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
     libxml2=2.13.9-r5
 LABEL org.opencontainers.image.source="https://github.com/theopeuchlestrade/fiestaaa_front"
