@@ -20,6 +20,30 @@ env:
   FLUTTER_VERSION: 3.50.0
 
 jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, c-cpp, javascript-typescript, python, ruby]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Analyze with CodeQL
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+
   workflow-lint:
     name: Workflow Lint
     runs-on: ubuntu-latest
@@ -222,6 +246,9 @@ jobs:
           npm run smoke:web -- --url http://127.0.0.1:8080 --timeout-ms 60000 --expect-csp-origin https://api.example.test
 
   android-build:
+    permissions:
+      contents: read
+      security-events: write
     name: Android Compile
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -307,8 +334,20 @@ jobs:
       - name: Generate localizations
         run: flutter gen-l10n
 
+      # Trace the Flutter build so Gradle sees the generated local.properties.
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: java-kotlin
+          build-mode: manual
+
       - name: Build Android debug APK
         run: flutter build apk --debug --dart-define-from-file=.env.ci
+
+      - name: Analyze with CodeQL
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:java-kotlin
 
       - name: Report Gradle JVM after Flutter generates the wrapper
         working-directory: android
@@ -321,9 +360,12 @@ jobs:
           flutter build appbundle --release --dart-define-from-file=.env.ci
 
   ios-build:
+    permissions:
+      contents: read
+      security-events: write
     name: iOS Compile
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -372,13 +414,57 @@ jobs:
       - name: Reset SwiftPM artifact cache
         run: rm -rf "$HOME/Library/Caches/org.swift.swiftpm/artifacts"
 
-      - name: Build unsigned iOS app
-        run: flutter build ios --release --no-codesign --dart-define-from-file=.env.ci
+      # Generate the Flutter settings, plugin registrants and CocoaPods file lists
+      # before tracing. Run Xcode directly so CodeQL observes the Swift compiler.
+      - name: Configure Flutter workspaces
+        run: |
+          flutter build ios --config-only --release --no-codesign --dart-define-from-file=.env.ci
+          flutter build macos --config-only --debug --dart-define-from-file=.env.ci
+
+      # Warm the dependency builds outside tracing. Reuse exactly the same
+      # settings for the traced pass, including the SwiftPM and Pods caches.
+      - name: Build unsigned Apple apps
+        run: &build-apple |
+          # Match the architecture of Xcode under CodeQL on Apple Silicon.
+          # The generic destinations still build arm64 application binaries.
+          build=(xcodebuild)
+          if [[ -z "${CODEQL_EXTRACTOR_SWIFT_ROOT:-}" ]]; then
+            build=(arch -x86_64 xcodebuild)
+          fi
+          "${build[@]}" -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
+            -derivedDataPath "$RUNNER_TEMP/ios" -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+          "${build[@]}" -quiet -workspace macos/Runner.xcworkspace -scheme Runner \
+            -derivedDataPath "$RUNNER_TEMP/macos" -configuration Debug \
+            -destination 'generic/platform=macOS' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO build
+
+      - name: Invalidate only the app targets for Swift extraction
+        run: |
+          for platform in ios macos; do
+            mv "$RUNNER_TEMP/$platform/Build/Intermediates.noindex/Runner.build" \
+              "$RUNNER_TEMP/$platform-untraced.build"
+          done
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: swift
+          build-mode: manual
+
+      - name: Trace iOS and macOS Runner builds
+        run: *build-apple
+
+      - name: Analyze with CodeQL
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:swift
 
   ci:
     name: Frontend CI
     runs-on: ubuntu-latest
     needs:
+      - codeql
       - workflow-lint
       - secret-scan
       - dockerfile-check
@@ -391,7 +477,8 @@ jobs:
     steps:
       - name: Check required jobs
         run: |
-          if [ "${{ needs.workflow-lint.result }}" != "success" ] ||
+          if [ "${{ needs.codeql.result }}" != "success" ] ||
+             [ "${{ needs.workflow-lint.result }}" != "success" ] ||
              [ "${{ needs.secret-scan.result }}" != "success" ] ||
              [ "${{ needs.dockerfile-check.result }}" != "success" ] ||
              [ "${{ needs.backend-contract.result }}" != "success" ] ||
