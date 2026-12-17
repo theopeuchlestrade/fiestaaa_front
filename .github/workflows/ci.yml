@@ -365,7 +365,7 @@ jobs:
       security-events: write
     name: iOS Compile
     runs-on: macos-latest
-    timeout-minutes: 75
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v7.0.1
 
