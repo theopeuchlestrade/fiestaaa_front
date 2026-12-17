@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.7] - 2026-12-18
+
+### Security
+
+- Raise the BusyBox security floor to 1.37.0-r35 for busybox, busybox-binsh and ssl_client in the web runtime image, tracking newer Alpine revisions of the same branch instead of exact pins that Alpine replaces in place.
+- Restore CodeQL security analysis for the Flutter native code with an advanced Frontend CI configuration covering Actions, C/C++, JavaScript/TypeScript, Python, Ruby, Java/Kotlin and Swift, including explicit compilation of the iOS entry point, both XCTest targets and the macOS runner, with a check that all five Swift sources reach the CodeQL source archive.
+
+### Changed
+
+- Align the OpenAPI snapshot with backend v0.6.5.
+
 ## [0.9.6] - 2026-12-15
 
 ### Changed
