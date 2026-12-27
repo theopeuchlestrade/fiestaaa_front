@@ -1,14 +1,14 @@
 # Dart VM lines coverage
 
-Commit: `0bf09a6406a27dc83f8321d56d327f1f9cc7db3b` · 2026-12-27T16:40:00.807Z
+Commit: `1d452ddea4472bc1c3eb50f7e683be6404fc0c13` · 2026-12-27T17:43:31.861Z
 
 | Measure | Covered / total | Coverage | Enforced / target |
 |---|---:|---:|---:|
-| Raw collector | 9691/14315 | 67.70% | — |
-| Application | 9171/12828 | 71.49% | 70% / 70% |
+| Raw collector | 9690/14315 | 67.69% | — |
+| Application | 9170/12828 | 71.48% | 70% / 70% |
 | authentication-sessions | 960/1159 | 82.83% | 80% / 80% |
 | permissions-participation | 886/1104 | 80.25% | 80% / 80% |
-| cache-synchronization | 814/985 | 82.64% | 80% / 80% |
+| cache-synchronization | 813/985 | 82.54% | 80% / 80% |
 | notifications-qr | 622/672 | 92.56% | 80% / 80% |
 
 Patch: **not-requested**.
@@ -75,4 +75,4 @@ Result: **passed**.
 
 Coverage does not certify native providers, physical devices or store delivery.
 
-[Source CI](https://github.com/theopeuchlestrade/fiestaaa_front/actions/runs/52138586964)
+[Source CI](https://github.com/theopeuchlestrade/fiestaaa_front/actions/runs/52146463671)
