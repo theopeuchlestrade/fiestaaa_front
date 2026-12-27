@@ -163,6 +163,10 @@ class PushNotificationService {
       if (initialMessage != null) {
         _emitIntentFromMessage(initialMessage);
       }
+      // onTokenRefresh is deprecated in firebase_messaging 17. Migrating to
+      // onRegistered (FID direct-send) requires a coordinated backend
+      // migration; tracked in #266.
+      // ignore: deprecated_member_use
       _tokenStreamSub = _messaging.onTokenRefresh.listen((token) {
         _ignoreAsyncErrors(_handleTokenRefresh(token));
       });
@@ -333,6 +337,10 @@ class PushNotificationService {
   Future<String?> _safeGetToken() async {
     try {
       if (!await _hasApnsTokenIfNeeded()) return null;
+      // getToken is deprecated in firebase_messaging 17. Migrating to
+      // register() + onRegistered (FID direct-send) requires a coordinated
+      // backend migration; tracked in #266.
+      // ignore: deprecated_member_use
       return await _messaging.getToken(
         vapidKey: kIsWeb && fcmWebVapidKey.isNotEmpty ? fcmWebVapidKey : null,
       );
