@@ -12,9 +12,13 @@ class NotificationsApi {
 
   final http.Client _client;
 
+  // This app registers Firebase Installation IDs (FID direct-send) since
+  // firebase_messaging 17; every device identifier sent here is a FID.
+  static const String _identifierKind = 'fid';
+
   Future<void> registerDevice({
     required String authToken,
-    required String fcmToken,
+    required String token,
     required String platform,
     String? locale,
     String? appVersion,
@@ -26,7 +30,8 @@ class NotificationsApi {
         'Content-Type': 'application/json',
       },
       body: jsonEncode({
-        'token': fcmToken,
+        'token': token,
+        'kind': _identifierKind,
         'platform': platform,
         'locale': ?locale,
         'app_version': ?appVersion,
@@ -56,6 +61,7 @@ class NotificationsApi {
       body: jsonEncode({
         'old_token': oldToken,
         'new_token': newToken,
+        'kind': _identifierKind,
         'platform': platform,
         'locale': ?locale,
         'app_version': ?appVersion,
@@ -70,7 +76,7 @@ class NotificationsApi {
 
   Future<void> deleteDevice({
     required String authToken,
-    required String fcmToken,
+    required String token,
   }) async {
     final resp = await _client.post(
       buildApiUri('/me/devices/revoke'),
@@ -78,7 +84,7 @@ class NotificationsApi {
         'Authorization': 'Bearer $authToken',
         'Content-Type': 'application/json',
       },
-      body: jsonEncode({'token': fcmToken}),
+      body: jsonEncode({'token': token}),
     );
     if (resp.statusCode >= 200 && resp.statusCode < 300) return;
     throw ApiException(

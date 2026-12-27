@@ -36,6 +36,11 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- Opt in to Firebase Installation ID (FID) registration: register() and
+	     onRegistered replace the deprecated FCM token API, which is disabled
+	     once this is enabled. -->
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
 	<key>GIDClientID</key>
 	<string>791798589818-9s52tagkl7p9ugadle0m7p5llioac494.apps.googleusercontent.com</string>
 	<key>LSRequiresIPhoneOS</key>
