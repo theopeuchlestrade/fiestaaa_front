@@ -1,11 +1,11 @@
 # Dart VM lines coverage
 
-Commit: `ca2b87eaf05b14f940e346b24c07b85e58e5acee` · 2026-12-18T00:11:10.776Z
+Commit: `853d75cdd93d84de3c3eac259630dae1675324b7` · 2026-12-27T15:20:27.551Z
 
 | Measure | Covered / total | Coverage | Enforced / target |
 |---|---:|---:|---:|
-| Raw collector | 9689/14315 | 67.68% | — |
-| Application | 9169/12828 | 71.48% | 70% / 70% |
+| Raw collector | 9690/14315 | 67.69% | — |
+| Application | 9170/12828 | 71.48% | 70% / 70% |
 | authentication-sessions | 960/1159 | 82.83% | 80% / 80% |
 | permissions-participation | 886/1104 | 80.25% | 80% / 80% |
 | cache-synchronization | 813/985 | 82.54% | 80% / 80% |
@@ -18,7 +18,7 @@ Result: **passed**.
 
 ## Largest uncovered areas
 
-- `lib/src/features/friends/presentation/pages/friends_page.dart`: 430 uncovered collector lines (62.67%)
+- `lib/src/features/friends/presentation/pages/friends_page.dart`: 429 uncovered collector lines (62.76%)
 - `lib/src/features/events/presentation/pages/event_create_page.dart`: 298 uncovered collector lines (59.51%)
 - `lib/src/features/events/presentation/pages/event_edit_page.dart`: 297 uncovered collector lines (59.70%)
 - `lib/src/features/carpools/presentation/pages/event_carpools_page.dart`: 246 uncovered collector lines (43.32%)
@@ -75,4 +75,4 @@ Result: **passed**.
 
 Coverage does not certify native providers, physical devices or store delivery.
 
-[Source CI](https://github.com/theopeuchlestrade/fiestaaa_front/actions/runs/50189356684)
+[Source CI](https://github.com/theopeuchlestrade/fiestaaa_front/actions/runs/52128736921)
