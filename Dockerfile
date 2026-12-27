@@ -123,7 +123,7 @@ cp "${worker_dir}"/notifications_service_worker.*.js "${worker_dir}/notification
 BASH
 
 # Pinned Nginx stable runtime image for production serving (1.30.8-alpine)
-FROM nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3 AS runtime
+FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce AS runtime
 # This immutable base already includes libexpat 2.9.0-r0 and pcre2 10.49-r0.
 # Keep those fixes in the pinned image rather than requesting obsolete APKs.
 # Patch the remaining fixable HIGH findings without relaxing the scan gate.
