@@ -19,23 +19,26 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 class _Messaging
     with MockPlatformInterfaceMixin
     implements FirebaseMessagingPlatform {
-  final refreshed = StreamController<String>.broadcast();
-  String? token = 'device-one';
+  final registered = StreamController<String>.broadcast();
+  String? fid = 'device-one';
   String? apns = 'apns-fixture';
   bool denied = false;
   RemoteMessage? initial;
-  int tokenReads = 0;
+  int registerCalls = 0;
   @override
   dynamic noSuchMethod(Invocation invocation) {
     switch (invocation.memberName) {
       case #delegateFor:
       case #setInitialValues:
         return this;
-      case #onTokenRefresh:
-        return refreshed.stream;
-      case #getToken:
-        tokenReads++;
-        return Future<String?>.value(token);
+      case #onRegistered:
+        return registered.stream;
+      case #register:
+        registerCalls++;
+        // Simulate the native SDK: registration completes and onRegistered
+        // emits the FID.
+        if (fid != null) registered.add(fid!);
+        return Future<void>.value();
       case #getAPNSToken:
         return Future<String?>.value(apns);
       case #getInitialMessage:
@@ -86,10 +89,10 @@ void main() {
   });
   setUp(() {
     channelCalls.clear();
-    messaging.token = "device-one";
+    messaging.fid = "device-one";
     messaging.apns = "apns-fixture";
     messaging.denied = false;
-    messaging.tokenReads = 0;
+    messaging.registerCalls = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('dexterous.com/flutter/local_notifications'),
@@ -133,6 +136,7 @@ void main() {
             expect(requests, hasLength(1));
             expect(jsonDecode(requests.first.body), {
               'token': 'device-one',
+              'kind': 'fid',
               'platform': platform == TargetPlatform.iOS ? 'ios' : 'android',
               'locale': 'en-GB',
               'app_version': '0.7.0+9000',
@@ -144,12 +148,13 @@ void main() {
               ),
             );
             expect(requests, hasLength(1));
-            messaging.refreshed.add('device-two');
+            messaging.registered.add('device-two');
             await Future<void>.delayed(const Duration(milliseconds: 20));
             await Future<void>.delayed(const Duration(milliseconds: 20));
             expect(requests, hasLength(2));
             expect(requests.last.url.path, endsWith('/me/devices/refresh'));
             expect(jsonDecode(requests.last.body)['old_token'], 'device-one');
+            expect(jsonDecode(requests.last.body)['kind'], 'fid');
             await service.clearSession();
             expect(requests.last.url.path, endsWith('/me/devices/revoke'));
             expect(jsonDecode(requests.last.body), {'token': 'device-two'});
@@ -210,7 +215,7 @@ void main() {
             SessionData(token: 'fixture', email: 'guest@example.invalid'),
           );
           expect(requests, 0);
-          expect(messaging.tokenReads, 0);
+          expect(messaging.registerCalls, 0);
           messaging.apns = 'apns-fixture';
           await Future<void>.delayed(const Duration(milliseconds: 2100));
           await Future<void>.delayed(const Duration(milliseconds: 20));

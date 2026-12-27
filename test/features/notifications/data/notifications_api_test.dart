@@ -18,7 +18,7 @@ void main() {
 
     await api.registerDevice(
       authToken: 'session-token',
-      fcmToken: 'fcm-token',
+      token: 'fid-one',
       platform: 'web',
       locale: 'fr',
       appVersion: '0.1.0',
@@ -30,7 +30,8 @@ void main() {
     expect(capturedRequest.headers['Authorization'], 'Bearer session-token');
     expect(capturedRequest.headers['Content-Type'], 'application/json');
     expect(body, {
-      'token': 'fcm-token',
+      'token': 'fid-one',
+      'kind': 'fid',
       'platform': 'web',
       'locale': 'fr',
       'app_version': '0.1.0',
@@ -58,6 +59,7 @@ void main() {
     expect(capturedRequest.url.path, endsWith('/me/devices/refresh'));
     expect(body['old_token'], 'old-token');
     expect(body['new_token'], 'new-token');
+    expect(body['kind'], 'fid');
     expect(body['platform'], 'ios');
     expect(body.containsKey('locale'), isFalse);
     expect(body.containsKey('app_version'), isFalse);
@@ -69,7 +71,7 @@ void main() {
     );
 
     await expectLater(
-      api.deleteDevice(authToken: 'session-token', fcmToken: 'fcm-token'),
+      api.deleteDevice(authToken: 'session-token', token: 'fid-one'),
       throwsA(
         isA<ApiException>().having((e) => e.statusCode, 'statusCode', 500),
       ),
