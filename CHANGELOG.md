@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-28
+
 ### Added
 
 - Register push devices with Firebase Installation IDs (FID direct-send): platform opt-ins (AndroidManifest meta-data, iOS Info.plist) and migration of the push service to `register()`/`onRegistered` (#268).
