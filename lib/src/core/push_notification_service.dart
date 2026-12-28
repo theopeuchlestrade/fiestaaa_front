@@ -102,10 +102,12 @@ class PushNotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
-  String? _cachedToken;
-  String? _registeredToken;
+  // Firebase Installation ID (FID) identifying this app instance for
+  // direct-send push delivery (firebase_messaging 17 registration APIs).
+  String? _cachedFid;
+  String? _registeredFid;
   SessionData? _session;
-  StreamSubscription<String>? _tokenStreamSub;
+  StreamSubscription<String>? _fidSub;
   StreamSubscription<RemoteMessage>? _openedAppSub;
   Timer? _syncRetryTimer;
   bool _syncInProgress = false;
@@ -158,18 +160,17 @@ class PushNotificationService {
         _emitIntentFromMessage,
       );
 
-      _cachedToken = await _safeGetToken();
+      // Subscribe before registering so the FID emitted through onRegistered
+      // is never missed; register() completes asynchronously and the FID
+      // arrives through this stream.
+      _fidSub = _messaging.onRegistered.listen((fid) {
+        _ignoreAsyncErrors(_handleRegistration(fid));
+      });
+      await _register();
       final initialMessage = await _messaging.getInitialMessage();
       if (initialMessage != null) {
         _emitIntentFromMessage(initialMessage);
       }
-      // onTokenRefresh is deprecated in firebase_messaging 17. Migrating to
-      // onRegistered (FID direct-send) requires a coordinated backend
-      // migration; tracked in #266.
-      // ignore: deprecated_member_use
-      _tokenStreamSub = _messaging.onTokenRefresh.listen((token) {
-        _ignoreAsyncErrors(_handleTokenRefresh(token));
-      });
     } catch (_) {
       _blockPushNotifications();
     }
@@ -192,12 +193,12 @@ class PushNotificationService {
     unawaited(future.catchError((_) {}));
   }
 
-  Future<void> _handleTokenRefresh(String token) async {
-    final previous = _cachedToken;
-    _cachedToken = token;
+  Future<void> _handleRegistration(String fid) async {
+    final previous = _cachedFid;
+    _cachedFid = fid;
     if (_session != null) {
       await _syncRegisteredDevice(
-        oldTokenOverride: previous != token ? previous : null,
+        oldTokenOverride: previous != fid ? previous : null,
       );
     }
   }
@@ -221,21 +222,27 @@ class PushNotificationService {
 
     _syncInProgress = true;
     try {
-      final token = _cachedToken ?? await _safeGetToken();
-      if (token == null) {
-        _scheduleSyncRetry();
-        return;
+      var fid = _cachedFid;
+      if (fid == null) {
+        // No FID yet: ask FCM to register this instance. onRegistered may
+        // deliver the FID while we await, so re-read the cache afterwards.
+        await _register();
+        fid = _cachedFid;
+        if (fid == null) {
+          _scheduleSyncRetry();
+          return;
+        }
       }
 
-      if (_registeredToken == token && oldTokenOverride == null) return;
+      if (_registeredFid == fid && oldTokenOverride == null) return;
 
       try {
-        final oldToken = oldTokenOverride ?? _registeredToken;
-        if (oldToken != null && oldToken != token) {
+        final oldFid = oldTokenOverride ?? _registeredFid;
+        if (oldFid != null && oldFid != fid) {
           await _api.refreshDevice(
             authToken: session.token,
-            oldToken: oldToken,
-            newToken: token,
+            oldToken: oldFid,
+            newToken: fid,
             platform: _platform(),
             locale: _locale(),
             appVersion: _appVersion(),
@@ -243,14 +250,14 @@ class PushNotificationService {
         } else {
           await _api.registerDevice(
             authToken: session.token,
-            fcmToken: token,
+            token: fid,
             platform: _platform(),
             locale: _locale(),
             appVersion: _appVersion(),
           );
         }
-        _registeredToken = token;
-        _cachedToken = token;
+        _registeredFid = fid;
+        _cachedFid = fid;
         _syncRetryAttempt = 0;
       } catch (_) {
         _scheduleSyncRetry();
@@ -281,11 +288,11 @@ class PushNotificationService {
     _syncRetryTimer?.cancel();
     _syncRetryTimer = null;
     _syncRetryAttempt = 0;
-    if (_session != null && _registeredToken != null) {
+    if (_session != null && _registeredFid != null) {
       try {
         await _api.deleteDevice(
           authToken: _session!.token,
-          fcmToken: _registeredToken!,
+          token: _registeredFid!,
         );
       } catch (error, stackTrace) {
         debugPrint('Fiestaaa push device delete failed: $error');
@@ -293,12 +300,12 @@ class PushNotificationService {
       }
     }
     _session = null;
-    _registeredToken = null;
+    _registeredFid = null;
   }
 
   Future<void> dispose() async {
     _syncRetryTimer?.cancel();
-    await _tokenStreamSub?.cancel();
+    await _fidSub?.cancel();
     await _openedAppSub?.cancel();
   }
 
@@ -334,19 +341,15 @@ class PushNotificationService {
     }
   }
 
-  Future<String?> _safeGetToken() async {
+  /// Registers this app instance with FCM; the FID arrives via onRegistered.
+  /// Failures are swallowed: the sync retry re-attempts registration later.
+  Future<void> _register() async {
     try {
-      if (!await _hasApnsTokenIfNeeded()) return null;
-      // getToken is deprecated in firebase_messaging 17. Migrating to
-      // register() + onRegistered (FID direct-send) requires a coordinated
-      // backend migration; tracked in #266.
-      // ignore: deprecated_member_use
-      return await _messaging.getToken(
+      if (!await _hasApnsTokenIfNeeded()) return;
+      await _messaging.register(
         vapidKey: kIsWeb && fcmWebVapidKey.isNotEmpty ? fcmWebVapidKey : null,
       );
-    } catch (_) {
-      return null;
-    }
+    } catch (_) {}
   }
 
   Future<bool> _hasApnsTokenIfNeeded() async {
