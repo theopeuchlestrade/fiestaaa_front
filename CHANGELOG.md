@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bump pub dependencies: firebase_core 5 and firebase_messaging 17 with iOS SPM and analyzer fixes (#267).
 - Bump subosito/flutter-action from 2.23.0 to 2.24.0 (#265), playwright from 1.66.0 to 1.66.1 (#263) and nginx from 1.30.8-alpine to 1.30.9-alpine (#264).
-- Align the OpenAPI snapshot with backend v0.6.5 (#268).
+- Align the OpenAPI snapshot with backend v0.7.0 (#268, #271).
 
 ## [0.9.7] - 2026-12-18
 
