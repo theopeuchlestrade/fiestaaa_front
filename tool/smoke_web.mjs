@@ -1,4 +1,5 @@
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
+import { runJourneys } from './web_journeys.mjs';
 import { PNG } from 'pngjs';
 
 const args = new Map();
@@ -160,17 +161,27 @@ async function smokeViewport(browser, targetViewport) {
 
 }
 
-const browser = await chromium.launch();
+const journeys = args.has('journeys');
+const browserName = args.get('browser') ?? 'chromium';
+const engine = new Map([['chromium', chromium], ['webkit', webkit]]).get(browserName);
+if (!engine) throw new Error('Expected --browser chromium or webkit');
+const browser = await engine.launch();
 const failures = [];
 
 try {
   for (const targetViewport of selectedViewports) {
     try {
+      if (journeys) {
+        const { name, ...options } = targetViewport;
+        await runJourneys(browser, options, url, timeoutMs);
+        console.log(`Browser journeys passed for ${browserName} (${name})`);
+        continue;
+      }
       await smokeViewport(browser, targetViewport);
       console.log(`Smoke check passed for ${url} (${targetViewport.name})`);
     } catch (error) {
       failures.push(
-        `${targetViewport.name}: ${error instanceof Error ? error.message : String(error)}`,
+        `${browserName} ${targetViewport.name}: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
@@ -180,7 +191,7 @@ try {
 }
 
 if (failures.length > 0) {
-  console.error(`Smoke check failed for ${url}`);
+  console.error(journeys ? 'Browser journeys failed' : `Smoke check failed for ${url}`);
   console.error(failures.join('\n'));
   process.exitCode = 1;
 }
