@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Compress static web assets and keep the sign-in form independent of Apple and Firebase startup (#272).
+
 ## [0.10.0] - 2026-12-28
 
 ### Added

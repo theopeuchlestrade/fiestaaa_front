@@ -28,20 +28,21 @@ Future<void> _bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy();
   tz.initializeTimeZones();
-  var firebaseReady = false;
-  try {
-    await _timedStartup(
-      'Firebase.initializeApp',
-      () => Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      ),
-    );
-    firebaseReady = true;
-  } catch (error) {
-    debugPrint('Fiestaaa startup Firebase.initializeApp failed: $error');
-  }
-  if (firebaseReady && !kIsWeb) {
-    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  // Web messaging initializes Firebase only when a session needs push.
+  if (!kIsWeb) {
+    try {
+      await _timedStartup(
+        'Firebase.initializeApp',
+        () => Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        ),
+      );
+      FirebaseMessaging.onBackgroundMessage(
+        _firebaseMessagingBackgroundHandler,
+      );
+    } catch (error) {
+      debugPrint('Fiestaaa startup Firebase initialization failed: $error');
+    }
   }
   try {
     await _timedStartup(
