@@ -230,8 +230,8 @@ jobs:
       - name: Install smoke test dependencies
         run: npm ci
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
 
       - name: Smoke test web image
         run: |
@@ -245,6 +245,9 @@ jobs:
           done
           node tool/check_web_compression.mjs http://127.0.0.1:8080
           npm run smoke:web -- --url http://127.0.0.1:8080 --timeout-ms 60000 --expect-csp-origin https://api.example.test
+          for engine in chromium webkit; do
+            npm run smoke:web -- --journeys --browser "$engine" --url http://127.0.0.1:8080 --timeout-ms 30000
+          done
 
   android-build:
     permissions:
