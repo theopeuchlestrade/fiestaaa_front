@@ -187,6 +187,7 @@ Bug report
       'complete_registration_ready' => l10n.completeRegistrationReady,
       'email_verification_failed' => l10n.emailVerificationFailed,
       'session_expired' => l10n.sessionExpired,
+      'password_linked' => l10n.linkAgain,
       _ => null,
     };
     if (message == null || message.isEmpty) {

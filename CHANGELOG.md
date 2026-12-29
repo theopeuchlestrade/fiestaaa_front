@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Offer verified password linking for web provider accounts behind a disabled-by-default build flag (#274).
+
+### Fixed
+
+- Validate web sessions before showing private pages, keep recovery hints through outages and invalidate stale tabs after account changes (#274).
+
 ### Changed
 
 - Compress static web assets and keep the sign-in form independent of Apple and Firebase startup (#272).

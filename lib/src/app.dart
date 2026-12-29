@@ -1,4 +1,7 @@
 import 'core/event_data_store.dart';
+import 'core/browser_session_stub.dart'
+    if (dart.library.js_interop) 'core/browser_session_web.dart';
+import 'core/config.dart';
 import 'features/auth/data/mobile_session_manager.dart';
 import 'features/events/presentation/pages/event_create_page.dart';
 
@@ -35,11 +38,19 @@ int? parseEventRouteId(String? raw) {
   return value != null && value > 0 ? value : null;
 }
 
+enum _RestoreFailure { timeout, network, server }
+
 class FiestaaaApp extends StatefulWidget {
-  const FiestaaaApp({super.key, this.initialLocation, this.authApi});
+  const FiestaaaApp({
+    super.key,
+    this.initialLocation,
+    this.authApi,
+    this.shouldProbeCookieSession,
+  });
 
   final String? initialLocation;
   final AuthApi? authApi;
+  final Future<bool> Function()? shouldProbeCookieSession;
 
   @override
   State<FiestaaaApp> createState() => _FiestaaaAppState();
@@ -53,6 +64,7 @@ class _FiestaaaAppState extends State<FiestaaaApp> {
   late final ThemeService _themeService = ThemeService();
   SessionData? _session;
   bool _loadingSession = true;
+  final _restoreFailure = ValueNotifier<_RestoreFailure?>(null);
   String? _pendingShareToken;
   String? _pendingEmailVerificationToken;
   String? _pendingRegistrationCompletionToken;
@@ -60,6 +72,7 @@ class _FiestaaaAppState extends State<FiestaaaApp> {
   bool _authFlashIsError = false;
   String? _pendingNotificationRoute;
   String? _pendingDestination;
+  String? _linkedAccountId;
   PushNotificationIntent? _pendingNotificationIntent;
   int _notificationIntentSerial = 0;
   StreamSubscription<PushNotificationIntent>? _notificationIntentSub;
@@ -352,38 +365,11 @@ class _FiestaaaAppState extends State<FiestaaaApp> {
   Future<void> _restoreSession() async {
     final session = await _timed('SessionStorage.load', SessionStorage.load);
     if (session == null) {
-      if (kIsWeb && await SessionStorage.shouldProbeCookieSession()) {
-        SessionData? refreshed;
-        try {
-          refreshed = await _timed(
-            'AuthApi.validateCookieSession',
-            () => _authApi.validateSession(''),
-          );
-        } catch (_) {
-          refreshed = null;
-        }
-        if (refreshed == null) {
-          await SessionStorage.clear();
-        }
-        if (!mounted) return;
-        setState(() {
-          _session = refreshed;
-          if (refreshed == null) {
-            EventDataStore.instance.clear();
-          } else {
-            EventDataStore.instance.bind(
-              refreshed.token,
-              refreshed.email,
-              accountId: refreshed.publicId,
-            );
-          }
-          _loadingSession = false;
-        });
-        _router.refresh();
-        if (refreshed != null) {
-          unawaited(PushNotificationService.instance.syncSession(refreshed));
-          await SessionStorage.save(refreshed);
-        }
+      final probe =
+          widget.shouldProbeCookieSession ??
+          SessionStorage.shouldProbeCookieSession;
+      if (await probe()) {
+        await _restoreCookieSession();
         return;
       }
       if (!mounted) return;
@@ -410,6 +396,54 @@ class _FiestaaaAppState extends State<FiestaaaApp> {
     _router.refresh();
     unawaited(PushNotificationService.instance.syncSession(session));
     unawaited(_refreshRestoredSession(session));
+  }
+
+  Future<void> _restoreCookieSession() async {
+    if (!mounted) return;
+    _restoreFailure.value = null;
+    final generation = BrowserSession.generation;
+    SessionData? verified;
+    try {
+      verified = await _timed(
+        'AuthApi.validateCookieSession',
+        () => _authApi.validateSession(''),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      _restoreFailure.value = switch (error) {
+        ApiTransportException(error: ApiTransportError.timeout) =>
+          _RestoreFailure.timeout,
+        ApiTransportException() => _RestoreFailure.network,
+        _ => _RestoreFailure.server,
+      };
+      return;
+    }
+    if (!mounted) return;
+    if (!BrowserSession.stillCurrent(generation)) return;
+    // Only a confirmed 401 returns null. Never activate a local identity.
+    if (verified == null) {
+      await SessionStorage.clear();
+      await PushNotificationService.instance.clearSession();
+      BrowserSession.clear();
+      EventDataStore.instance.clear();
+      _authFlashCode = 'session_expired';
+      _authFlashIsError = true;
+    } else {
+      await SessionStorage.save(verified);
+      _bindCookie(verified, fresh: false);
+      EventDataStore.instance.bind(
+        verified.token,
+        verified.email,
+        accountId: verified.publicId,
+      );
+      unawaited(PushNotificationService.instance.syncSession(verified));
+    }
+    if (!mounted) return;
+    setState(() {
+      _session = verified;
+      _loadingSession = false;
+    });
+    _router.refresh();
   }
 
   Future<void> _refreshRestoredSession(SessionData session) async {
@@ -505,11 +539,40 @@ class _FiestaaaAppState extends State<FiestaaaApp> {
     }
   }
 
+  void _bindCookie(SessionData session, {required bool fresh}) {
+    if (!kIsWeb) return;
+    BrowserSession.bind(() async {
+      final current = await _authApi.validateSession('');
+      return current != null &&
+          current.publicId == session.publicId &&
+          current.email == session.email;
+    }, fresh: fresh);
+  }
+
+  void _forgetPrivateState() {
+    _pendingNotificationIntent = null;
+    _pendingNotificationRoute = null;
+    _pendingDestination = null;
+    _pendingRegistrationCompletionToken = null;
+    _pendingShareToken = null;
+    _pendingEmailVerificationToken = null;
+    _lastIncomingVerification = null;
+    PendingTokenStorage.remove(_shareTokenKey);
+    PendingTokenStorage.remove(_verificationTokenKey);
+    EventDataStore.instance.clear();
+    BrowserSession.clear();
+  }
+
   Future<void> _handleAuthenticated(SessionData session) async {
     // An old session's async cleanup must finish before saving a new login.
     await _unauthorizedCleanup?.future;
     if (!mounted) return;
     if (!kIsWeb) await MobileSessionManager.instance.clear();
+    final mismatch =
+        _linkedAccountId != null && _linkedAccountId != session.publicId;
+    _linkedAccountId = null;
+    if (mismatch) _forgetPrivateState();
+    _bindCookie(session, fresh: _session == null);
     await SessionStorage.save(session);
     if (!kIsWeb) MobileSessionManager.instance.bind(session);
     unawaited(PushNotificationService.instance.syncSession(session));
@@ -531,6 +594,13 @@ class _FiestaaaAppState extends State<FiestaaaApp> {
     _pendingDestination = null;
     _router.refresh();
     _router.go(destination);
+    if (mismatch) {
+      final page = _router.routerDelegate.navigatorKey.currentContext;
+      if (page != null && page.mounted) {
+        ScaffoldMessenger.of(page)
+            .showSnackBar(SnackBar(content: Text(S.of(page).linkMismatch)));
+      }
+    }
   }
 
   void _handlePushNotificationIntent(PushNotificationIntent intent) {
@@ -552,15 +622,17 @@ class _FiestaaaAppState extends State<FiestaaaApp> {
     }
   }
 
-  Future<void> _handleLogout() async {
+  Future<void> _handleLogout({bool linked = false}) async {
+    final linkedId = linked ? _session?.publicId : null;
     EventDataStore.instance.clear();
-    _pendingDestination = null;
     final token = _session?.token;
     final refreshToken = _session?.refreshToken;
     if (!kIsWeb) await MobileSessionManager.instance.clear();
     await PushNotificationService.instance.clearSession();
     try {
-      await _authApi.logout(token: token, refreshToken: refreshToken);
+      if (!linked) {
+        await _authApi.logout(token: token, refreshToken: refreshToken);
+      }
     } catch (error, stackTrace) {
       debugPrint('Fiestaaa logout request failed: $error');
       debugPrintStack(stackTrace: stackTrace);
@@ -569,12 +641,12 @@ class _FiestaaaAppState extends State<FiestaaaApp> {
     if (!mounted) return;
     setState(() {
       _session = null;
-      EventDataStore.instance.clear();
-      _pendingRegistrationCompletionToken = null;
-      _authFlashCode = null;
+      _forgetPrivateState();
+      _linkedAccountId = linkedId;
+      if (linked) _pendingDestination = '/profile';
+      _authFlashCode = linked ? 'password_linked' : null;
       _authFlashIsError = false;
     });
-    _router.refresh();
     _router.go('/auth');
   }
 
@@ -599,12 +671,10 @@ class _FiestaaaAppState extends State<FiestaaaApp> {
       if (!mounted || _session == null) return;
       setState(() {
         _session = null;
-        EventDataStore.instance.clear();
-        _pendingRegistrationCompletionToken = null;
+        _forgetPrivateState();
         _authFlashCode = 'session_expired';
         _authFlashIsError = true;
       });
-      _router.refresh();
       _router.go('/auth');
     } finally {
       _handlingUnauthorized = false;
@@ -624,6 +694,8 @@ class _FiestaaaAppState extends State<FiestaaaApp> {
     if (!kIsWeb) unawaited(MobileSessionManager.instance.clear());
     _authApi.dispose();
     PushNotificationService.instance.dispose();
+    BrowserSession.detach();
+    _restoreFailure.dispose();
     _router.dispose();
     super.dispose();
   }
@@ -664,7 +736,17 @@ class _FiestaaaAppState extends State<FiestaaaApp> {
   }
 
   Widget _rootPage() => _loadingSession
-      ? const _SplashScreen()
+      ? ValueListenableBuilder<_RestoreFailure?>(
+          valueListenable: _restoreFailure,
+          builder: (_, failure, _) => _SplashScreen(
+            failure: failure,
+            retry: () {
+              if (_restoreFailure.value != null) {
+                unawaited(_restoreCookieSession());
+              }
+            },
+          ),
+        )
       : _session == null
       ? _authPage()
       : _homePage();
@@ -687,6 +769,9 @@ class _FiestaaaAppState extends State<FiestaaaApp> {
         : 'upcoming',
     session: _session!,
     onLogout: _handleLogout,
+    onPasswordLinked: kIsWeb && passwordLinkingEnabled
+        ? () => _handleLogout(linked: true)
+        : null,
     onSessionUpdated: _handleAuthenticated,
     initialShareToken: _pendingShareToken,
     notificationIntent: _pendingNotificationIntent,
@@ -702,11 +787,20 @@ class _FiestaaaAppState extends State<FiestaaaApp> {
 }
 
 class _SplashScreen extends StatelessWidget {
-  const _SplashScreen();
+  const _SplashScreen({required this.failure, required this.retry});
+  final _RestoreFailure? failure;
+  final VoidCallback retry;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = S.of(context);
+    final message = switch (failure) {
+      _RestoreFailure.timeout => l.restoreTimeout,
+      _RestoreFailure.network => l.restoreOffline,
+      _RestoreFailure.server => l.restoreUnavailable,
+      null => null,
+    };
     return Scaffold(
       body: FiestaaaBackground(
         child: Center(
@@ -730,7 +824,15 @@ class _SplashScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              const CircularProgressIndicator(),
+              if (message == null)
+                const CircularProgressIndicator()
+              else ...[
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(message, textAlign: TextAlign.center),
+                ),
+                FilledButton(onPressed: retry, child: Text(l.retry)),
+              ],
             ],
           ),
         ),

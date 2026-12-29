@@ -18,7 +18,9 @@ async function installFixtures(context, origin) {
     invite: randomUUID(), used: randomUUID(), expired: randomUUID(),
     verify: randomUUID(), stale: randomUUID(), reset: randomUUID(),
   };
-  const state = { links, session: null, attempts: 0, reset: false, validated: 0, unexpected: [] };
+  const state = {
+    code: '01826473', password: 'Example-only!' + randomUUID(), linked: false, requested: false,
+    links, session: null, attempts: 0, reset: false, validated: 0, outage: null, unexpected: [] };
   await context.routeWebSocket('**/*', socket => {
     socket.send(JSON.stringify({ type: 'realtime.ready' }));
     socket.onMessage(data => { if (data === 'ping') socket.send('pong'); });
@@ -48,13 +50,29 @@ async function installFixtures(context, origin) {
     switch (`${req.method()} ${url.pathname}`) {
       case 'POST /auth/login':
         state.session = accounts.find(user => user.email === data.identifier);
+        if (state.linked && data.password !== state.password) return reply({ error: 'invalid_credentials' }, 401);
         if (!state.session || !data.password) return reply({ error: 'invalid_credentials' }, 401);
         return reply(state.session);
+      case 'GET /me/login-methods':
+        return reply({ password_enabled: state.linked, can_add_password: !state.linked });
+      case 'POST /me/password-link/request':
+        if (!state.session || state.session.public_id !== data.public_id) break;
+        state.requested = true;
+        return reply({ status: 'verification_requested' }, 202);
+      case 'POST /me/password-link/confirm':
+        if (!state.requested || state.session?.public_id !== data.public_id || data.password !== state.password) break;
+        if (data.code !== state.code) return reply({ error: 'invalid_or_expired_proof' }, 400);
+        state.session = null;
+        state.linked = true;
+        return reply({ status: 'password_linked' });
       case 'POST /auth/logout':
         state.session = null;
         return reply({});
       case 'GET /me':
         state.validated++;
+        if (state.outage === 'offline') return route.abort('internetdisconnected');
+        if (state.outage === 'server') return reply({}, 503);
+        if (state.outage === 'expired') return reply({}, 401);
         return state.session ? reply(state.session) : reply({ error: 'unauthorized' }, 401);
       case 'POST /auth/verify-email':
         if (data.token === links.verify) return reply({ status: 'setup_required' });
@@ -109,12 +127,12 @@ export async function runJourneys(browser, viewport, url, timeoutMs) {
     }, label);
     await page.keyboard.insertText(value);
   };
-  const login = async account => {
+  const login = async (account, password = 'Example-only!' + randomUUID()) => {
     const identifier = input('Email or identifier');
     await identifier.click();
     await typeFocused('Email or identifier', account.email);
     await page.keyboard.press('Tab');
-    await typeFocused('Password', 'Example-only!' + randomUUID());
+    await typeFocused('Password', password);
     await button('Sign in').click();
     await path('/profile');
     await visible(page.getByRole('group', { name: `Account @${account.handle} ${account.email}` }));
@@ -141,14 +159,77 @@ export async function runJourneys(browser, viewport, url, timeoutMs) {
     await path('/profile');
     await visible(page.getByRole('group', { name: /apricot@example\.test/ }));
     assert(fixtures.validated > validations);
+    const assertHints = async (tab, shared) => {
+      const flags = await page.evaluate(() => [sessionStorage, localStorage].map(storage => ({
+        hint: storage.getItem('fiestaaa_cookie_session') === '1',
+        privateData: ['token', 'refresh_token', 'email', 'handle', 'public_id']
+          .some(key => storage.getItem('fiestaaa_' + key) !== null),
+      })));
+      assert.deepEqual(flags, [{ hint: tab, privateData: false }, { hint: shared, privateData: false }]);
+    };
+    for (const warm of [true, false]) {
+      step = (warm ? 'warm' : 'cold') + ' session outage';
+      await page.evaluate(warm => {
+        (warm ? localStorage : sessionStorage).removeItem('fiestaaa_cookie_session');
+      }, warm);
+      fixtures.outage = warm ? 'offline' : 'server';
+      await page.reload();
+      await visible(button('Retry'));
+      await assertHints(warm, !warm);
+      assert(!(await page.locator('body').ariaSnapshot()).includes(accounts[0].email));
+      fixtures.outage = null;
+      await button('Retry').click();
+      await path('/profile');
+      await visible(page.getByRole('group', { name: /apricot@example\.test/ }));
+      await assertHints(true, true);
+    }
+    step = 'confirmed expiry';
+    fixtures.outage = 'expired';
+    await page.reload();
+    await path('/auth');
+    await assertHints(false, false);
+    fixtures.outage = null;
+    await login(accounts[0]);
+    step = 'second tab before logout';
+    const other = await context.newPage();
+    await other.goto('/profile');
+    await visible(other.getByRole('group', { name: /apricot@example\.test/ }));
+    await page.bringToFront();
+    step = 'explicit logout';
     await button('Log out').click();
     await path('/auth');
     assert.equal(fixtures.session, null);
+    await assertHints(false, false);
+    step = 'logout in other tab';
+    await other.waitForURL(origin + '/auth');
+    await other.close();
     step = 'second account';
     await page.goto('/profile');
     await path('/auth');
     await login(accounts[1]);
     assert(!(await page.locator('body').ariaSnapshot()).includes(accounts[0].email));
+    step = 'request sign-in alternative';
+    await button('Add a password').click();
+    await button('Send a code').click();
+    step = 'confirm sign-in alternative';
+    for (const [label, value] of [
+      ['8-digit code', fixtures.code], ['Password', fixtures.password], ['Confirm password', fixtures.password],
+    ]) {
+      await visible(input(label));
+      await input(label).focus();
+      step = 'confirm type ' + label;
+      await typeFocused(label, value);
+    }
+    step = 'confirm submit';
+    await button('Confirm and sign out').click();
+    await path('/auth');
+    assert(fixtures.linked && !fixtures.session);
+    await assertHints(false, false);
+    step = 'fresh password sign-in';
+    await login(accounts[1], fixtures.password);
+    assert.equal(fixtures.session.public_id, accounts[1].public_id);
+    await button('Add a password').click();
+    await visible(page.getByText('Password sign-in is enabled.'));
     for (const [key, text] of [
       ['used', 'This invitation link has already been used.'],
       ['expired', 'Share link invalid or expired.'],
@@ -165,8 +246,13 @@ export async function runJourneys(browser, viewport, url, timeoutMs) {
     await path('/events/42');
     await visible(page.getByRole('banner', { name: event.name_event }));
     assert.equal(fixtures.attempts, 2);
+    step = 'cookie switch on foreground';
+    fixtures.session = accounts[0];
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await path('/events');
     step = 'logout before verification';
     await page.goto('/profile');
+    await visible(page.getByRole('group', { name: /apricot@example\.test/ }));
     await button('Log out').click();
     await path('/auth');
     step = 'expired verification';

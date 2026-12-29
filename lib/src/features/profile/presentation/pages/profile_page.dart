@@ -3,6 +3,8 @@ import 'package:fiestaaa_front/src/features/beta_pages.dart';
 import 'package:fiestaaa_front/src/features/beta_api.dart';
 import 'package:go_router/go_router.dart';
 
+import 'password_link_panel.dart';
+
 import '../../../auth/data/apple_sign_in.dart';
 
 import 'package:fiestaaa_front/src/core/locale_service.dart';
@@ -22,6 +24,7 @@ class ProfilePage extends StatefulWidget {
     super.key,
     required this.session,
     required this.onLogout,
+    this.onPasswordLinked,
     this.onSessionUpdated,
     this.localeService,
     this.themeService,
@@ -31,6 +34,7 @@ class ProfilePage extends StatefulWidget {
   final ProfileApi? api;
   final SessionData session;
   final VoidCallback onLogout;
+  final VoidCallback? onPasswordLinked;
   final Future<void> Function(SessionData session)? onSessionUpdated;
   final LocaleService? localeService;
   final ThemeService? themeService;
@@ -590,6 +594,14 @@ class _ProfilePageState extends State<ProfilePage> {
             ]),
             const SizedBox(height: 12),
             _section(betaText(context, 'Sécurité', 'Safety'), [
+              if (widget.onPasswordLinked != null &&
+                  widget.session.publicId != null)
+                PasswordLinkPanel(
+                  key: ValueKey(widget.session.publicId),
+                  publicId: widget.session.publicId!,
+                  email: widget.session.email,
+                  onLinked: widget.onPasswordLinked!,
+                ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.shield_outlined),

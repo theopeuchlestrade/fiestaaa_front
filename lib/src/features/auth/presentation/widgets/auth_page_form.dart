@@ -324,6 +324,10 @@ extension _AuthPageForm on _AuthPageState {
             ),
             const SizedBox(height: 16),
             _buildSocialButtons(context),
+            if (kIsWeb && _isLoginMode) ...[
+              const SizedBox(height: 12),
+              Text(l10n.linkRecovery, textAlign: TextAlign.center),
+            ],
             const BetaLinks(recovery: true),
             const SizedBox(height: 20),
             _buildAlphaBanner(compact: false),

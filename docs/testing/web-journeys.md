@@ -30,6 +30,7 @@ FIREBASE_WEB_API_KEY=test-web-api-key FIESTAAA_FCM_VAPID_KEY=test-vapid-key \
   --secret id=FIREBASE_WEB_API_KEY \
   --secret id=FIESTAAA_FCM_VAPID_KEY \
   --build-arg FIESTAAA_API_BASE_URL=https://api.example.test \
+  --build-arg FIESTAAA_PASSWORD_LINK_ENABLED=true \
   --build-arg FIESTAAA_APP_BASE_URL=https://fiestaaa.example.test \
   --build-arg FIESTAAA_APPLE_REDIRECT_URI=https://fiestaaa.example.test/auth/callback \
   --build-arg FIESTAAA_APPLE_SERVICE_ID=com.example.fiestaaa.web \
@@ -58,8 +59,15 @@ done
   profile has the CI API origin in CSP and redirects to sign-in. The email and
   password controls have accessible names. Tab moves focus to the password
   field. Successful login restores the requested profile, including on reload.
-- Signing out protects the route again. The second account sees its own
+- A tab hint during a network failure and a shared hint during a server
+  outage both keep private pages locked. Retry restores the profile only
+  after a valid `/me`. A 401 clears both hints. Flutter tests also exercise
+  timeouts and malformed responses.
+- Signing out protects the route in both tabs. The second account sees its own
   profile in the same context without the previous email.
+- Adding a password requires a session-bound proof and the original account ID.
+  The fixture revokes the session. A fresh password login returns to the
+  same profile and the password method is now enabled.
 - Used and expired invitations produce distinct feedback. An interrupted claim
   shows the retry action. One retry opens the expected event.
 - An expired verification link reports an error. A valid link starts
@@ -72,3 +80,27 @@ test server. This loses the intended destination and the direct profile
 scenario must exit nonzero. Restore the original server and run the matrix
 twice. To roll back the added matrix, retain the original Chromium smoke
 invocation and its CSP check.
+
+
+## Rollout and recovery
+
+Web builds default to `FIESTAAA_PASSWORD_LINK_ENABLED=false`. Enable the
+Docker build argument only for an approved rollout with the compatible
+API and mail delivery available. The API independently enforces its own
+runtime flag. Rebuild without the argument to hide the settings flow.
+Turning off the server flag blocks new links even in an older browser tab.
+Neither action disables existing provider or password login.
+
+A direct provider login must be recent. A Google access token without a
+verifiable issuance time can still sign in but cannot authorize a link.
+If the provider cannot supply proof or an Apple relay does not forward
+the verification code, keep the current method and use Support. Never
+send the code or password to support staff. No account is merged by email.
+
+The web client stores only a session hint and opaque tab-coordination
+generation for authentication. Cookie validation supplies the account.
+On foreground transitions the app checks the cookie again and blocks
+writes until that check succeeds. A generation change discards the old
+tab's state. Both linking requests additionally bind the expected public
+account ID on the server. Legacy endpoints without that precondition
+cannot reject a cookie swap occurring after the client's last check.

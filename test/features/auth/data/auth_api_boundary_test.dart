@@ -189,7 +189,7 @@ void main() {
         return http.Response(body, status);
       }),
     );
-    expect(await api.validateSession(''), isNull);
+    await expectLater(api.validateSession(''), throwsA(isA<ApiException>()));
     expect(captured.headers.containsKey('Authorization'), isFalse);
     body =
         '{"email":"qa@example.invalid","public_id":"qa-id","handle":"qauser"}';

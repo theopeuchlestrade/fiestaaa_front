@@ -14,43 +14,35 @@ class SessionStorage {
   static const _handleKey = 'fiestaaa_handle';
   static const _cookieSessionHintKey = 'fiestaaa_cookie_session';
 
-  static Future<void> save(SessionData session) async {
-    if (session.publicId != null) {
-      web.window.sessionStorage.setItem(_publicIdKey, session.publicId!);
-    } else {
-      web.window.sessionStorage.removeItem(_publicIdKey);
-    }
-    web.window.sessionStorage.setItem(_emailKey, session.email);
-    if (session.handle != null) {
-      web.window.sessionStorage.setItem(_handleKey, session.handle!);
-    } else {
-      web.window.sessionStorage.removeItem(_handleKey);
-    }
-    web.window.localStorage.setItem(_cookieSessionHintKey, '1');
-  }
-
-  static Future<SessionData?> load() async {
-    final publicId = web.window.sessionStorage.getItem(_publicIdKey);
-    final email = web.window.sessionStorage.getItem(_emailKey);
-    if (email == null) return null;
-    final handle = web.window.sessionStorage.getItem(_handleKey);
-    return SessionData(
-      token: '',
-      email: email,
-      handle: handle,
-      publicId: publicId,
-    );
-  }
-
-  static Future<void> clear() async {
+  static void _forgetLegacyIdentity() {
     web.window.sessionStorage.removeItem(_publicIdKey);
     web.window.sessionStorage.removeItem(_emailKey);
     web.window.sessionStorage.removeItem(_handleKey);
+  }
+
+  static Future<void> save(SessionData session) async {
+    _forgetLegacyIdentity();
+    web.window.sessionStorage.setItem(_cookieSessionHintKey, '1');
+    web.window.localStorage.setItem(_cookieSessionHintKey, '1');
+  }
+
+  // A browser never restores an identity locally. Only /me can verify it.
+  static Future<SessionData?> load() async => null;
+
+  static Future<void> clear() async {
+    _forgetLegacyIdentity();
+    web.window.sessionStorage.removeItem(_cookieSessionHintKey);
     web.window.localStorage.removeItem(_cookieSessionHintKey);
   }
 
   static Future<bool> shouldProbeCookieSession() async {
-    return web.window.localStorage.getItem(_cookieSessionHintKey) == '1';
+    final tab = web.window.sessionStorage;
+    if (tab.getItem(_emailKey) != null) {
+      tab.setItem(_cookieSessionHintKey, '1');
+    }
+    _forgetLegacyIdentity();
+    return tab.getItem(_cookieSessionHintKey) == '1' ||
+        web.window.localStorage.getItem(_cookieSessionHintKey) == '1';
   }
 
   @visibleForTesting
