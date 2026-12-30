@@ -61,6 +61,7 @@ def plan(event_name, event):
 if __name__ == "__main__":
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event_file:
         android, apple = plan(os.environ["GITHUB_EVENT_NAME"], json.load(event_file))
+    print(f"Native builds selected: Android={android}, Apple={apple}")
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         print(f"android={str(android).lower()}", file=output)
         print(f"apple={str(apple).lower()}", file=output)

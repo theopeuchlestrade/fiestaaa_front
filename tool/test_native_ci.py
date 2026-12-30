@@ -44,7 +44,9 @@ class NativeSelection(unittest.TestCase):
             self.assertEqual(plan(event, {}), (True, True))
         self.assertEqual(plan("push", {"before": "0" * 40, "after": after}), (True, True))
         diff.side_effect = subprocess.CalledProcessError(1, "git")
-        self.assertEqual(plan("push", {"before": before, "after": after}), (True, True))
+        with patch("builtins.print") as warning:
+            self.assertEqual(plan("push", {"before": before, "after": after}), (True, True))
+            warning.assert_called_once()
 
 
 class RequiredGate(unittest.TestCase):
