@@ -25,7 +25,7 @@ def platforms(paths):
                 or (path.startswith("lib/") and not path.endswith("_web.dart"))):
             return True, True
         android |= path.startswith("android/") or path == ".java-version"
-        apple |= path.startswith(("ios/", "macos/"))
+        apple |= path.startswith(("ios/", "macos/")) or path == "scripts/codeql-swift.sh"
     return android, apple
 
 

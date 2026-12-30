@@ -9,7 +9,7 @@ separately for PRs and pushes to `main`.
 | --- | --- | --- |
 | Web files, Nginx, docs, or a `lib/**/*_web.dart` adapter | Skip | Skip |
 | `android/` or `.java-version` | Run | Skip |
-| `ios/` or `macos/` | Skip | Run |
+| `ios/`, `macos/` or the Swift CodeQL script | Skip | Run |
 | Shared Dart code, assets, Flutter metadata, pubspec or native CI configuration | Run | Run |
 | Manual dispatch or weekly run at 03:00 UTC on Sunday | Run | Run |
 | Git cannot compare the requested revisions | Run | Run |

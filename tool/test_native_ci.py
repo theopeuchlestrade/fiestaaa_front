@@ -19,6 +19,7 @@ class NativeSelection(unittest.TestCase):
             ([".java-version"], (True, False)),
             (["ios/Runner/AppDelegate.swift"], (False, True)),
             (["macos/Runner/Info.plist"], (False, True)),
+            (["scripts/codeql-swift.sh"], (False, True)),
             (["ios/Runner/AppDelegate.swift", "android/app/build.gradle.kts"], (True, True)),
             (["pubspec.lock"], (True, True)),
             (["lib/src/app.dart"], (True, True)),
