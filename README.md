@@ -1,14 +1,14 @@
 # Dart VM lines coverage
 
-Commit: `13987997670ba618e0812e792de2bea77c82c66a` · 2026-12-28T00:20:45.947Z
+Commit: `3db8e091cf45be4af6c5b0c9969ad2c146e9d890` · 2026-12-30T08:27:13.205Z
 
 | Measure | Covered / total | Coverage | Enforced / target |
 |---|---:|---:|---:|
-| Raw collector | 9694/14319 | 67.70% | — |
-| Application | 9174/12832 | 71.49% | 70% / 70% |
-| authentication-sessions | 960/1159 | 82.83% | 80% / 80% |
+| Raw collector | 9904/14549 | 68.07% | — |
+| Application | 9368/13026 | 71.92% | 70% / 70% |
+| authentication-sessions | 1052/1246 | 84.43% | 80% / 80% |
 | permissions-participation | 886/1104 | 80.25% | 80% / 80% |
-| cache-synchronization | 813/985 | 82.54% | 80% / 80% |
+| cache-synchronization | 813/990 | 82.12% | 80% / 80% |
 | notifications-qr | 626/676 | 92.60% | 80% / 80% |
 
 Patch: **not-requested**.
@@ -24,11 +24,11 @@ Result: **passed**.
 - `lib/src/features/carpools/presentation/pages/event_carpools_page.dart`: 246 uncovered collector lines (43.32%)
 - `lib/src/features/events/presentation/pages/event_expenses_page.dart`: 203 uncovered collector lines (68.18%)
 - `lib/src/features/events/presentation/widgets/event_detail_poll_methods.dart`: 190 uncovered collector lines (33.10%)
-- `lib/src/app.dart`: 141 uncovered collector lines (64.93%)
-- `lib/src/features/home/presentation/pages/home_page.dart`: 113 uncovered collector lines (49.33%)
+- `lib/src/app.dart`: 134 uncovered collector lines (71.00%)
 - `lib/src/features/events/presentation/pages/event_invitations_page.dart`: 111 uncovered collector lines (70.63%)
+- `lib/src/features/home/presentation/pages/home_page.dart`: 108 uncovered collector lines (51.79%)
 - `lib/src/features/events/presentation/widgets/event_detail_feature_methods.dart`: 103 uncovered collector lines (0.00%)
-- `lib/src/features/profile/presentation/pages/profile_page.dart`: 95 uncovered collector lines (71.89%)
+- `lib/src/features/profile/presentation/pages/profile_page.dart`: 101 uncovered collector lines (70.72%)
 - `lib/src/features/events/presentation/widgets/event_detail_invitation_card.dart`: 91 uncovered collector lines (44.51%)
 - `lib/src/features/events/presentation/pages/event_detail_page.dart`: 90 uncovered collector lines (73.53%)
 - `lib/src/features/events/presentation/widgets/event_detail_navigation_methods.dart`: 89 uncovered collector lines (27.64%)
@@ -54,6 +54,7 @@ Result: **passed**.
 
 ## Platform sources not measured
 
+- `lib/src/core/browser_session_web.dart`: Browser-only adapter; Dart VM does not select this implementation. Browser functional checks are separate.
 - `lib/src/core/firebase_messaging_support_web.dart`: Browser-only adapter; Dart VM does not select this implementation. Browser functional checks are separate.
 - `lib/src/core/pending_token_storage_web.dart`: Browser-only adapter; Dart VM does not select this implementation. Browser functional checks are separate.
 - `lib/src/core/platform_http_client_web.dart`: Browser-only adapter; Dart VM does not select this implementation. Browser functional checks are separate.
@@ -75,4 +76,4 @@ Result: **passed**.
 
 Coverage does not certify native providers, physical devices or store delivery.
 
-[Source CI](https://github.com/theopeuchlestrade/fiestaaa_front/actions/runs/52193676359)
+[Source CI](https://github.com/theopeuchlestrade/fiestaaa_front/actions/runs/52711185264)
