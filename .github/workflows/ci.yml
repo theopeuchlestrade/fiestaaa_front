@@ -394,7 +394,9 @@ jobs:
       contents: read
       security-events: write
     name: iOS Compile
-    runs-on: macos-latest
+    # PRs use the Intel pool when ARM runners repeatedly exhaust capacity.
+    # Scheduled and manual runs try ARM first and can be retried on Intel.
+    runs-on: ${{ (github.event_name == 'pull_request' || github.run_attempt > 1) && 'macos-15-intel' || 'macos-latest' }}
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v7.0.1
@@ -404,6 +406,10 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+
+      - name: Select supported Xcode on Intel
+        if: runner.arch == 'X64'
+        run: sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
 
       - name: Show Xcode version
         run: xcodebuild -version
