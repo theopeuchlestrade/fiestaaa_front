@@ -37,7 +37,9 @@ For the selector and gate tests, use
 To reproduce a native failure locally, use the Flutter version and synthetic
 defines from the corresponding workflow job. Android uses the Java version in
 `.java-version`. On macOS with Xcode, use `flutter build ios --release --no-codesign`
-with the CI defines. The workflow retains its macOS build and Swift analysis.
+with the CI defines. The workflow retains its macOS build and Swift analysis. PRs run the
+selected Apple check on macOS Intel. Other events use Apple Silicon on the
+first attempt and Intel on a retry. The compiler still targets arm64.
 
 Native checks do not publish artifacts to stores or use store signing
 credentials. To restore the previous policy, revert the workflow and selector

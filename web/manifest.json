@@ -1,12 +1,15 @@
 {
+    "id": "/",
+    "scope": "/",
+    "lang": "fr",
     "name": "Fiestaaa",
     "short_name": "Fiestaaa",
-    "start_url": ".",
+    "start_url": "/",
     "display": "standalone",
     "background_color": "#6F63F6",
     "theme_color": "#6F63F6",
-    "description": "Fiestaaa — application web.",
-    "orientation": "portrait-primary",
+    "description": "Organisez vos événements privés, invitez vos proches et préparez la fête ensemble.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

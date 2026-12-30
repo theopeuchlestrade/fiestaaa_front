@@ -1,3 +1,5 @@
+import 'package:fiestaaa_front/src/core/install_offer_stub.dart'
+    if (dart.library.js_interop) 'package:fiestaaa_front/src/core/install_offer_web.dart';
 import 'package:fiestaaa_front/src/core/api_error_localizer.dart';
 import 'package:fiestaaa_front/src/features/events/presentation/widgets/address_search_notice.dart';
 import 'package:fiestaaa_front/src/features/events/presentation/event_form_browser_guard.dart';
@@ -599,6 +601,7 @@ class _EventCreatePageState extends State<EventCreatePage>
 
     try {
       await _api.createEvent(token: widget.session.token, payload: payload);
+      recordInstallAction();
       if (!mounted) return;
       try {
         await _formSession!.complete();
