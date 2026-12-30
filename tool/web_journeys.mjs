@@ -109,7 +109,8 @@ export async function runJourneys(browser, viewport, url, timeoutMs) {
   const origin = new URL(url).origin;
   assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/, 'Use the local CI image on IPv4 loopback');
   const context = await browser.newContext({
-    ...viewport, locale: 'en-US', serviceWorkers: 'block', baseURL: origin,
+    ...viewport, locale: 'en-US', baseURL: origin,
+    serviceWorkers: browser.browserType().name() === 'chromium' ? 'allow' : 'block',
   });
   const fixtures = await installFixtures(context, origin);
   const { links } = fixtures;
@@ -214,6 +215,18 @@ export async function runJourneys(browser, viewport, url, timeoutMs) {
     step = 'logout in other tab';
     await other.waitForURL(origin + '/auth');
     await other.close();
+    if (browser.browserType().name() === 'chromium') {
+      step = 'offline launch after logout';
+      assert(await page.evaluate(() => !!navigator.serviceWorker.controller));
+      await context.setOffline(true);
+      const offline = await context.newPage();
+      await offline.goto('/');
+      await visible(offline.getByRole('heading', { name: 'Hors connexion' }));
+      assert(!(await offline.content()).includes(accounts[0].email));
+      assert.deepEqual(await offline.evaluate(() => caches.keys()), []);
+      await offline.close();
+      await context.setOffline(false);
+    }
     step = 'second account';
     await page.goto('/profile');
     await path('/auth');

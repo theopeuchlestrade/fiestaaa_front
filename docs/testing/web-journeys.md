@@ -12,8 +12,9 @@ journeys on the same local Nginx image. Both steps must pass.
 The browser follows real Flutter redirects and renders the release bundle.
 Each case uses a new context and an in-memory API at `https://api.example.test`.
 The fixture replaces identity providers, Firebase, remote fonts and WebSockets.
-CanvasKit comes from the image. Service workers are blocked so they cannot
-bypass request interception. These tests cover browser UI and navigation.
+CanvasKit comes from the image. Chromium allows the [root worker](offline.md) and
+checks the offline launch after logout. WebKit blocks worker registration to
+exercise the online-only path. These tests cover browser UI and navigation.
 They do not certify cookie policy against a real backend, provider login,
 installed PWA behavior, notification delivery or physical iPhone support.
 

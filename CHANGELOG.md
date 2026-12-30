@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Show a private-data-free offline launch page and defer worker updates until open tabs close (#276).
 - Offer verified password linking for web provider accounts behind a disabled-by-default build flag (#274).
 
 ### Fixed
