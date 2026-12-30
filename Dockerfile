@@ -92,6 +92,7 @@ dart run tool/generate_firebase_sw.dart
 rm -f .env
 BASH
 
+ARG FIESTAAA_OFFLINE_MODE=active
 # Build Flutter web bundle with the required dart-defines
 RUN --mount=type=secret,id=FIESTAAA_FCM_VAPID_KEY \
     --mount=type=secret,id=FIREBASE_WEB_API_KEY \
@@ -118,6 +119,8 @@ flutter build web --release --web-content-hash --no-deprecated-js-interop \
   "--dart-define=FIESTAAA_SENTRY_ENVIRONMENT=${FIESTAAA_SENTRY_ENVIRONMENT}" \
   "--dart-define=FIESTAAA_SENTRY_RELEASE=${FIESTAAA_SENTRY_RELEASE}" \
   "--dart-define=FIESTAAA_SENTRY_TRACES_SAMPLE_RATE=${FIESTAAA_SENTRY_TRACES_SAMPLE_RATE}"
+
+bash tool/offline/build.sh
 
 # This plugin registers its worker by a fixed URL outside Flutter's asset loader.
 worker_dir=build/web/assets/packages/flutter_local_notifications_web/web

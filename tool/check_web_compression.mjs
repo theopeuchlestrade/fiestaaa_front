@@ -58,3 +58,5 @@ assert.ok(size < 1_700_000, `Main JS exceeds transfer budget: ${size} gzip bytes
 await check('/canvaskit/canvaskit.wasm', /^application\/wasm\b/);
 await check('/firebase-messaging-sw.js', js);
 await check('/flutter_service_worker.js', js);
+const missingWorker = await read('/missing_service_worker.js', 'identity');
+assert.equal(missingWorker.status, 404, 'Do not serve SPA HTML for missing workers');
