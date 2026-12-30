@@ -1,3 +1,7 @@
+const passwordLinkingEnabled = bool.fromEnvironment(
+  'FIESTAAA_PASSWORD_LINK_ENABLED',
+);
+
 const String apiBaseUrl = String.fromEnvironment(
   'FIESTAAA_API_BASE_URL',
   defaultValue: 'http://127.0.0.1:8080',

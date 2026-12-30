@@ -61,6 +61,79 @@ class _RestoredAuth extends _Auth {
 }
 
 void main() {
+  for (final expired in [true, false]) {
+    testWidgets(
+      'cookie verification blocks access through retries, then ${expired ? "expires" : "restores"}',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        SessionStorage.debugSetStorageBackend(_Storage());
+        addTearDown(SessionStorage.debugResetStorageBackend);
+        var calls = 0;
+        final auth = AuthApi(
+          client: MockClient((r) async {
+            expect(r.headers.containsKey('Authorization'), isFalse);
+            switch (++calls) {
+              case 1:
+                throw const ApiTransportException(ApiTransportError.network);
+              case 2:
+                throw const ApiTransportException(ApiTransportError.timeout);
+              case 3:
+                return http.Response('{}', 503);
+              case 4:
+                return http.Response('{}', 200);
+              default:
+                return expired
+                    ? http.Response('{}', 401)
+                    : http.Response(
+                        '{"email":"verified@example.invalid","public_id":"account-a"}',
+                        200,
+                      );
+            }
+          }),
+        );
+        await runZoned(
+          () async {
+            await tester.pumpWidget(
+              FiestaaaApp(
+                initialLocation: '/profile',
+                authApi: auth,
+                shouldProbeCookieSession: () async => true,
+              ),
+            );
+            await tester.pumpAndSettle();
+            for (final message in [
+              'Check your connection',
+              'timed out',
+              'temporarily unavailable',
+              'temporarily unavailable',
+            ]) {
+              expect(find.byType(HomePage), findsNothing);
+              expect(find.byType(AuthPage), findsNothing);
+              expect(find.textContaining(message), findsOneWidget);
+              await tester.tap(find.text('Retry'));
+              await tester.pumpAndSettle();
+            }
+            expect(calls, 5);
+            if (expired) {
+              expect(find.byType(AuthPage), findsOneWidget);
+              expect(await SessionStorage.load(), isNull);
+            } else {
+              final home = tester.widget<HomePage>(find.byType(HomePage));
+              expect(home.session.publicId, 'account-a');
+              expect(home.destination, HomeDestination.profile);
+            }
+            await tester.pumpWidget(const SizedBox());
+            await tester.pumpAndSettle();
+          },
+          zoneValues: {
+            apiHttpClientFactoryKey: () =>
+                MockClient((_) async => http.Response('{}', 503)),
+          },
+        );
+      },
+    );
+  }
+
   testWidgets(
     'reopening after 48 hours renews credentials and stays on the signed-in page',
     (tester) async {

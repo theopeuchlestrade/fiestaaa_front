@@ -34,6 +34,7 @@ class HomePage extends StatefulWidget {
     super.key,
     required this.session,
     required this.onLogout,
+    this.onPasswordLinked,
     this.initialShareToken,
     this.notificationIntent,
     this.notificationIntentSerial = 0,
@@ -48,6 +49,7 @@ class HomePage extends StatefulWidget {
 
   final SessionData session;
   final VoidCallback onLogout;
+  final VoidCallback? onPasswordLinked;
   final String? initialShareToken;
   final PushNotificationIntent? notificationIntent;
   final int notificationIntentSerial;
@@ -412,6 +414,7 @@ class _HomePageState extends State<HomePage> {
       HomeDestination.profile => ProfilePage(
         session: _session,
         onLogout: widget.onLogout,
+        onPasswordLinked: widget.onPasswordLinked,
         onSessionUpdated: (session) async {
           setState(() {
             _session = session;

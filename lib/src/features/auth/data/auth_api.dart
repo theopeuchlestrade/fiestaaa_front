@@ -9,6 +9,8 @@ import 'package:http/http.dart' as http;
 
 export 'package:fiestaaa_front/src/core/api_response.dart' show ApiException;
 
+enum PasswordAccess { enabled, available, unavailable }
+
 class AuthApi {
   AuthApi({http.Client? client}) : _client = client ?? createApiHttpClient();
 
@@ -118,6 +120,44 @@ class AuthApi {
     throw _apiError(response);
   }
 
+  Future<PasswordAccess> passwordAccess() async {
+    final response = await _client.get(buildApiUri('/me/login-methods'));
+    if (response.statusCode != 200) throw _apiError(response);
+    final data = decodeJsonBody<Map<String, dynamic>>(response);
+    return switch ((data['password_enabled'], data['can_add_password'])) {
+      (true, _) => PasswordAccess.enabled,
+      (false, true) => PasswordAccess.available,
+      _ => PasswordAccess.unavailable,
+    };
+  }
+
+  Future<void> requestPasswordLink(String publicId) async {
+    final response = await _post(
+      '/me/password-link/request',
+      body: {'public_id': publicId},
+    );
+    _expectStatus(response, 202, 'verification_requested');
+  }
+
+  Future<void> confirmPasswordLink({
+    required String publicId,
+    required String code,
+    required String password,
+  }) async {
+    final response = await _post(
+      '/me/password-link/confirm',
+      body: {'public_id': publicId, 'code': code, 'password': password},
+    );
+    _expectStatus(response, 200, 'password_linked');
+  }
+
+  void _expectStatus(http.Response response, int statusCode, String status) {
+    if (response.statusCode != statusCode) throw _apiError(response);
+    if (decodeJsonBody<Map<String, dynamic>>(response)['status'] != status) {
+      throw InvalidApiResponseException();
+    }
+  }
+
   Future<SessionData?> validateSession(String token) async {
     final response = await _client.get(
       buildApiUri('/me'),
@@ -129,7 +169,9 @@ class AuthApi {
       final publicId = decoded['public_id'] as String?;
       final email = decoded['email'] as String?;
       final handle = decoded['handle'] as String?;
-      if (email == null) return null;
+      if (email == null || email.trim().isEmpty) {
+        throw InvalidApiResponseException();
+      }
       return SessionData(
         token: kIsWeb ? '' : token,
         email: email,

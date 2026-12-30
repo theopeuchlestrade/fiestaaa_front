@@ -1,4 +1,6 @@
 import 'navigation_diagnostics.dart';
+import 'browser_session_stub.dart'
+    if (dart.library.js_interop) 'browser_session_web.dart';
 import 'config.dart';
 import '../features/auth/data/mobile_session_manager.dart';
 import 'event_data_store.dart';
@@ -97,6 +99,14 @@ class ApiHttpClient extends http.BaseClient {
         if (authHeader.isNotEmpty) {
           request.headers.remove(authHeader);
         }
+      }
+      if (kIsWeb &&
+          request.method != 'GET' &&
+          request.url.origin == api.origin &&
+          (!await BrowserSession.allowWrite() ||
+              (requestGeneration != null &&
+                  requestGeneration != EventDataStore.instance.generation))) {
+        throw http.ClientException('Session verification required');
       }
       if (elapsed.elapsed >= timeout) {
         throw TimeoutException('Response deadline exceeded');
