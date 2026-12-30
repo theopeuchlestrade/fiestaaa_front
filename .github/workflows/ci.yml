@@ -10,7 +10,7 @@ on:
     - cron: "0 3 * * 0"
 
 concurrency:
-  group: frontend-ci-${{ github.event.pull_request.number || github.ref }}
+  group: frontend-ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -20,6 +20,26 @@ env:
   FLUTTER_VERSION: 3.50.0
 
 jobs:
+  native-changes:
+    name: Select native builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.plan.outputs.android }}
+      apple: ${{ steps.plan.outputs.apple }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Test native build selection
+        run: python3 -m unittest discover -s tool -p test_native_ci.py
+
+      - name: Select platforms for this event
+        id: plan
+        run: python3 tool/native_ci.py
+
   codeql:
     name: CodeQL (${{ matrix.language }})
     runs-on: ubuntu-latest
@@ -251,6 +271,8 @@ jobs:
           done
 
   android-build:
+    needs: native-changes
+    if: needs.native-changes.outputs.android == 'true'
     permissions:
       contents: read
       security-events: write
@@ -365,6 +387,8 @@ jobs:
           flutter build appbundle --release --dart-define-from-file=.env.ci
 
   ios-build:
+    needs: native-changes
+    if: needs.native-changes.outputs.apple == 'true'
     permissions:
       contents: read
       security-events: write
@@ -479,6 +503,7 @@ jobs:
       - backend-contract
       - quality
       - web-container-build
+      - native-changes
       - android-build
       - ios-build
     if: ${{ always() }}
@@ -492,11 +517,19 @@ jobs:
              [ "${{ needs.backend-contract.result }}" != "success" ] ||
              [ "${{ needs.quality.result }}" != "success" ] ||
              [ "${{ needs.web-container-build.result }}" != "success" ] ||
-             [ "${{ needs.android-build.result }}" != "success" ]; then
+             [ "${{ needs.native-changes.result }}" != "success" ]; then
             echo "::error::One or more frontend CI jobs failed"
             exit 1
           fi
-          if [ "${{ needs.ios-build.result }}" != "success" ]; then
-            echo "::error::iOS compile job failed or was skipped"
-            exit 1
-          fi
+          check_native() {
+            local name="$1" selected="$2" result="$3"
+            case "$selected:$result" in
+              true:success|false:skipped) return 0 ;;
+              *)
+                echo "::error::$name selection=$selected, result=$result"
+                return 1
+                ;;
+            esac
+          }
+          check_native Android "${{ needs.native-changes.outputs.android }}" "${{ needs.android-build.result }}"
+          check_native Apple "${{ needs.native-changes.outputs.apple }}" "${{ needs.ios-build.result }}"
