@@ -48,3 +48,6 @@ class MainActivity: FlutterActivity() {
             }
     }
 }
+
+// Intentional compile failure on the disposable validation branch.
+private val ciTriggerProbe: Int = "expected Kotlin type mismatch"
