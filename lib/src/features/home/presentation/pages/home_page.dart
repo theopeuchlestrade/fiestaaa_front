@@ -1,3 +1,5 @@
+import 'package:fiestaaa_front/src/core/install_offer_stub.dart'
+    if (dart.library.js_interop) 'package:fiestaaa_front/src/core/install_offer_web.dart';
 import 'package:fiestaaa_front/src/core/api_error_localizer.dart';
 import 'package:fiestaaa_front/src/core/presentation/widgets/async_content.dart';
 import 'package:fiestaaa_front/src/core/presentation/widgets/realtime_status_banner.dart';
@@ -251,6 +253,7 @@ class _HomePageState extends State<HomePage> {
         token: _session.token,
         shareToken: widget.initialShareToken!,
       );
+      recordInstallAction();
       _shareHandled = true;
       widget.onShareTokenConsumed?.call();
       await _openEvent(event);

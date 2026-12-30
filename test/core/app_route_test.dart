@@ -61,6 +61,69 @@ class _RestoredAuth extends _Auth {
 }
 
 void main() {
+  testWidgets(
+    'a successful invitation goes straight to the event and Back restores the list',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      SessionStorage.debugSetStorageBackend(_Storage());
+      addTearDown(SessionStorage.debugResetStorageBackend);
+      var claims = 0;
+      await runZoned(
+        () async {
+          await tester.pumpWidget(
+            FiestaaaApp(
+              initialLocation: '/link?shareToken=fixture',
+              authApi: _Auth(),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester
+              .widget<AuthPage>(find.byType(AuthPage))
+              .onAuthenticated(
+                SessionData(token: 'test', email: 'demo@example.invalid'),
+              );
+          await tester.pumpAndSettle();
+          expect(claims, 1);
+          expect(
+            tester.widget<EventRoutePage>(find.byType(EventRoutePage)).eventId,
+            42,
+          );
+          final router = GoRouter.of(
+            tester.element(find.byType(EventRoutePage)),
+          );
+          router.pop();
+          await tester.pumpAndSettle();
+          expect(router.routeInformationProvider.value.uri.path, '/events');
+          expect(claims, 1);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        },
+        zoneValues: {
+          apiHttpClientFactoryKey: () => MockClient((request) async {
+            if (request.url.path == '/share/claim') {
+              claims++;
+              return http.Response(
+                jsonEncode({
+                  'event': {
+                    'event_id': 42,
+                    'name_event': 'Picnic',
+                    'description': 'Fictional',
+                    'date_event': '2099-01-01',
+                    'start_time': '18:00:00',
+                    'address': 'Fictional',
+                    'owner_email': 'owner@example.invalid',
+                  },
+                }),
+                200,
+              );
+            }
+            return http.Response('{}', 503);
+          }),
+        },
+      );
+    },
+  );
+
   for (final expired in [true, false]) {
     testWidgets(
       'cookie verification blocks access through retries, then ${expired ? "expires" : "restores"}',

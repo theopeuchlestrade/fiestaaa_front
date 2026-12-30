@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkManifest, checkOffer, checkStandalone } from './install_journeys.mjs';
 import { randomUUID } from 'node:crypto';
 
 const api = 'https://api.example.test';
@@ -137,8 +138,12 @@ export async function runJourneys(browser, viewport, url, timeoutMs) {
     await path('/profile');
     await visible(page.getByRole('group', { name: `Account @${account.handle} ${account.email}` }));
   };
-  let step = 'legal pages';
+  let step = 'install manifest and icons';
   try {
+    const manifest = await checkManifest(context, origin);
+    step = 'standalone cold launch without a session';
+    await checkStandalone(context, origin, false, viewport.isMobile, timeoutMs);
+    step = 'legal pages';
     for (const route of ['/privacy/', '/terms/', '/support/', '/delete-account/']) {
       const response = await page.goto(route);
       assert(response.ok());
@@ -153,6 +158,12 @@ export async function runJourneys(browser, viewport, url, timeoutMs) {
     assert(connect?.some(source => source === api));
     await path('/auth');
     await login(accounts[0]);
+    step = 'document metadata';
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+    assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'), manifest.theme_color);
+    assert.equal(await page.locator('meta[name=description]').getAttribute('content'), manifest.description);
+    assert.equal(await page.locator('link[rel=apple-touch-icon]').getAttribute('href'), 'icons/apple-touch-icon.png');
+    assert.equal(await page.getByRole('button', { name: /^Install Fiestaaa/ }).count(), 0);
     step = 'reload and logout';
     const validations = fixtures.validated;
     await page.reload();
@@ -242,10 +253,19 @@ export async function runJourneys(browser, viewport, url, timeoutMs) {
     step = 'interrupted invitation and retry';
     await page.goto('/link?shareToken=' + links.invite);
     await visible(page.getByRole('group', { name: 'Network unavailable' }).or(page.getByText('Network unavailable')));
+    assert.equal(await page.evaluate(() => window.fiestaaaInstall.available()), false);
     await button('Retry').click();
     await path('/events/42');
     await visible(page.getByRole('banner', { name: event.name_event }));
     assert.equal(fixtures.attempts, 2);
+    step = 'browser back after invitation';
+    await page.goBack();
+    await path('/events');
+    step = 'standalone cold launch with a verified session';
+    await checkStandalone(context, origin, true, viewport.isMobile, timeoutMs);
+    await page.bringToFront();
+    step = 'optional install and persistent dismissal';
+    await checkOffer(page, viewport.isMobile);
     step = 'cookie switch on foreground';
     fixtures.session = accounts[0];
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

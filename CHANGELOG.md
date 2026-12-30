@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Keep the existing web app identity, support landscape launch and offer optional installation in Profile after creating or joining an event (#275).
 - Compress static web assets and keep the sign-in form independent of Apple and Firebase startup (#272).
 
 ## [0.10.0] - 2026-12-28
