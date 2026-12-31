@@ -40,7 +40,10 @@ Future<void> main() async {
     return;
   }
 
-  var content = await templateFile.readAsString();
+  var content = (await templateFile.readAsString()).replaceFirst(
+    '{{PUSH_STATE}}',
+    await File('web/push-state.js').readAsString(),
+  );
   for (final entry in env.entries) {
     content = content.replaceAll('{{${entry.key}}}', entry.value);
   }

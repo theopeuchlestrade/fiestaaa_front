@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Require explicit opt-in for web reminders. The new web worker suppresses legacy payloads. Coordinate activation with the backend v1 contract (#279).
 - Keep the existing web app identity, support landscape launch and offer optional installation in Profile after creating or joining an event (#275).
 - Compress static web assets and keep the sign-in form independent of Apple and Firebase startup (#272).
 

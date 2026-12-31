@@ -5,7 +5,7 @@
 | Script | Scope | Owner |
 | --- | --- | --- |
 | `/flutter_service_worker.js` | `/` | Fiestaaa bootstrap |
-| `/firebase-messaging-sw.js` | `/firebase-cloud-messaging-push-scope` | Firebase Messaging default registration, when enabled |
+| `/firebase-messaging-sw.js` | `/firebase-cloud-messaging-push-scope` | [Web reminders](web-reminders.md), explicitly passing this registration to the SDK |
 | `/assets/packages/flutter_local_notifications_web/web/notifications_service_worker.js?v=2.1.0` | directory containing the script | Local notifications plugin, when initialized |
 
 The stock Flutter 3.50 loader with service worker settings checks for a
@@ -20,7 +20,7 @@ A new browser profile installs one root registration. Existing root
 registrations (including an old version query) update in place. The bootstrap
 does not wait for service workers to start Flutter. The server must serve
 JavaScript with revalidation, including for URLs with old query strings.
-Keep the plugin's fixed script alias and let the Firebase SDK choose its own
+Keep the plugin's fixed script alias and use only the dedicated Firebase
 scope. Passing the root registration to Firebase could replace the controller.
 
 ## What survives offline

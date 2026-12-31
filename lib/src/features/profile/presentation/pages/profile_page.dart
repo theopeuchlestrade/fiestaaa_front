@@ -1,3 +1,6 @@
+import 'package:fiestaaa_front/src/core/web_notification_stub.dart'
+    if (dart.library.js_interop) 'package:fiestaaa_front/src/core/web_notification_html.dart'
+    show reminderPreferences;
 import 'package:fiestaaa_front/src/core/install_offer_stub.dart'
     if (dart.library.js_interop) 'package:fiestaaa_front/src/core/install_offer_web.dart';
 import 'package:fiestaaa_front/src/core/platform_network_image.dart';
@@ -574,6 +577,7 @@ class _ProfilePageState extends State<ProfilePage> {
             const SizedBox(height: 12),
             _section(betaText(context, 'Préférences', 'Preferences'), [
               ...installPreferences(),
+              ...reminderPreferences(),
               if (widget.themeService != null)
                 ListTile(
                   contentPadding: EdgeInsets.zero,

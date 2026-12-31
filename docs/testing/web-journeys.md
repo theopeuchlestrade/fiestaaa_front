@@ -13,7 +13,7 @@ The browser follows real Flutter redirects and renders the release bundle.
 Each case uses a new context and an in-memory API at `https://api.example.test`.
 The fixture replaces identity providers, Firebase, remote fonts and WebSockets.
 CanvasKit comes from the image. Chromium allows the [root worker](offline.md) and
-checks the offline launch after logout. WebKit blocks worker registration to
+checks the offline launch after logout and [web reminder](web-reminders.md) consent. WebKit blocks worker registration to
 exercise the online-only path. These tests cover browser UI and navigation.
 They do not certify cookie policy against a real backend, provider login,
 installed PWA behavior, notification delivery or physical iPhone support.
@@ -32,6 +32,7 @@ FIREBASE_WEB_API_KEY=test-web-api-key FIESTAAA_FCM_VAPID_KEY=test-vapid-key \
   --secret id=FIESTAAA_FCM_VAPID_KEY \
   --build-arg FIESTAAA_API_BASE_URL=https://api.example.test \
   --build-arg FIESTAAA_PASSWORD_LINK_ENABLED=true \
+  --build-arg FIESTAAA_WEB_PUSH_ENABLED=true \
   --build-arg FIESTAAA_APP_BASE_URL=https://fiestaaa.example.test \
   --build-arg FIESTAAA_APPLE_REDIRECT_URI=https://fiestaaa.example.test/auth/callback \
   --build-arg FIESTAAA_APPLE_SERVICE_ID=com.example.fiestaaa.web \

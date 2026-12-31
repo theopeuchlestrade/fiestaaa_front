@@ -230,6 +230,7 @@ jobs:
           build-args: |
             FIESTAAA_API_BASE_URL=https://api.example.test
             FIESTAAA_PASSWORD_LINK_ENABLED=true
+            FIESTAAA_WEB_PUSH_ENABLED=true
             FIESTAAA_APP_BASE_URL=https://fiestaaa.example.test
             FIESTAAA_APPLE_REDIRECT_URI=https://fiestaaa.example.test/auth/callback
             FIESTAAA_APPLE_SERVICE_ID=com.example.fiestaaa.web
@@ -266,6 +267,7 @@ jobs:
           done
           node tool/check_web_compression.mjs http://127.0.0.1:8080
           node tool/offline/test.mjs http://127.0.0.1:8080
+          node tool/push/test.mjs http://127.0.0.1:8080
           npm run smoke:web -- --url http://127.0.0.1:8080 --timeout-ms 60000 --expect-csp-origin https://api.example.test
           for engine in chromium webkit; do
             npm run smoke:web -- --journeys --browser "$engine" --url http://127.0.0.1:8080 --timeout-ms 30000
