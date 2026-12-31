@@ -36,6 +36,7 @@ ARG ANDROID_APP_SIGNING_SHA256=""
 ARG FIESTAAA_REQUIRE_APP_ASSOCIATIONS="false"
 ARG FIESTAAA_APP_ASSOCIATION_PLATFORMS="all"
 # Optional
+ARG FIESTAAA_GROUP_LINKS_ENABLED="false"
 ARG FIESTAAA_PASSWORD_LINK_ENABLED="false"
 ARG FIREBASE_WEB_MEASUREMENT_ID=""
 ARG FIESTAAA_SENTRY_DSN=""
@@ -60,6 +61,7 @@ RUN dart run tool/generate_nginx_config.dart \
   --production \
   "--api-base-url=${FIESTAAA_API_BASE_URL}" \
   --template=nginx.conf \
+  --guest-output=build/guest.html \
   --output=build/nginx.conf
 
 # Keep l10n generation explicit so fresh clones and CI builds do not rely on
@@ -103,6 +105,7 @@ firebase_web_api_key="$(tr -d '\r\n' </run/secrets/FIREBASE_WEB_API_KEY)"
 
 flutter build web --release --web-content-hash --no-deprecated-js-interop \
   "--dart-define=FIESTAAA_API_BASE_URL=${FIESTAAA_API_BASE_URL}" \
+  "--dart-define=FIESTAAA_GROUP_LINKS_ENABLED=${FIESTAAA_GROUP_LINKS_ENABLED}" \
   "--dart-define=FIESTAAA_PASSWORD_LINK_ENABLED=${FIESTAAA_PASSWORD_LINK_ENABLED}" \
   "--dart-define=FIESTAAA_APP_BASE_URL=${FIESTAAA_APP_BASE_URL}" \
   "--dart-define=FIESTAAA_GOOGLE_WEB_CLIENT_ID=${FIESTAAA_GOOGLE_WEB_CLIENT_ID}" \
@@ -142,6 +145,7 @@ RUN apk add --no-cache \
 LABEL org.opencontainers.image.source="https://github.com/theopeuchlestrade/fiestaaa_front"
 COPY --from=build /app/build/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/build/web /usr/share/nginx/html
+COPY --from=build /app/build/guest.html /usr/share/nginx/html/guest.html
 # Static public pages also use Manrope outside Flutter's asset manifest.
 COPY --from=build /app/assets/fonts/Manrope.ttf /usr/share/nginx/html/assets/assets/fonts/Manrope.ttf
 RUN sed -i \

@@ -488,6 +488,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
     }
     if (module == EventModule.participants) {
       return EventInvitationsPage(
+        eventDate: _currentEvent.date,
         moduleLocations: _moduleLocations(),
         session: widget.session,
         eventId: _currentEvent.id,
