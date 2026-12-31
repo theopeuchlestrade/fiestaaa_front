@@ -1,3 +1,5 @@
+import 'package:fiestaaa_front/src/features/invitations/presentation/pages/group_links_page.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:fiestaaa_front/src/core/event_data_store.dart';
 import 'package:fiestaaa_front/src/core/api_error_localizer.dart';
 import 'package:fiestaaa_front/src/features/beta_pages.dart';
@@ -27,6 +29,7 @@ class EventInvitationsPage extends StatefulWidget {
     this.invitationsApi,
     required this.session,
     required this.eventId,
+    this.eventDate,
     required this.eventName,
     required this.ownerEmail,
     required this.eventReadOnly,
@@ -39,6 +42,7 @@ class EventInvitationsPage extends StatefulWidget {
   final InvitationsApi? invitationsApi;
   final FriendsApi? friendsApi;
   final int eventId;
+  final DateTime? eventDate;
   final String eventName;
   final String ownerEmail;
   final bool eventReadOnly;
@@ -538,6 +542,27 @@ class _EventInvitationsPageState extends State<EventInvitationsPage> {
               spacing: 12,
               runSpacing: 12,
               children: [
+                if (kIsWeb &&
+                    widget.eventDate != null &&
+                    widget.session.publicId != null)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.groups_outlined),
+                    label: Text(
+                      betaText(context, 'Réponses de groupe', 'Group replies'),
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => GroupLinksPage(
+                          session: widget.session,
+                          eventId: widget.eventId,
+                          date: widget.eventDate!,
+                          creationEnabled: const bool.fromEnvironment(
+                            'FIESTAAA_GROUP_LINKS_ENABLED',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 FilledButton.icon(
                   onPressed: () =>
                       setState(() => _showInviteForm = !_showInviteForm),

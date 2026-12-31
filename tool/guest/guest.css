@@ -1,0 +1,39 @@
+:root {
+  font: 100%/1.5 system-ui, sans-serif;
+  color: #24203c;
+  background: #f7f5ff;
+  --purple: #5234c9;
+}
+* { box-sizing: border-box }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 10% 0%, #e8e2ff, transparent 55%) }
+header, main { width: min(100% - 2rem, 30rem); margin: auto }
+header, strong, .answers, .answers label { display: flex; gap: .6rem; align-items: center }
+header { justify-content: space-between; padding: 1.5rem 0 }
+strong { font-size: 1.35rem; letter-spacing: -.05em }
+svg { width: 1.9rem; color: var(--purple); fill: currentColor }
+button, input { font: inherit }
+button, .answers label { min-height: 3rem; cursor: pointer; font-weight: 650 }
+button { border: 0; padding: .65rem 1rem; color: var(--purple); background: transparent; text-decoration: underline; text-underline-offset: .22em }
+article { border-top: .4rem solid #7560ed; border-radius: 1.25rem; padding: clamp(1.15rem, 5vw, 2rem); background: white; box-shadow: 0 1rem 2.8rem #2c156510; overflow-wrap: anywhere }
+main { padding-bottom: 2rem }
+p { margin: .55rem 0 }
+.eyebrow { font-size: .79rem; letter-spacing: .11em; color: var(--purple); font-weight: 750; text-transform: uppercase; margin: 0 }
+h1 { margin: .45rem 0; font-size: clamp(1.85rem, 7vw, 2.35rem); line-height: 1.12; letter-spacing: -.045em }
+time { color: #5b536e; font-weight: 550 }
+#status:not(:empty) { padding: .85rem; border-radius: .6rem; margin-top: 1.25rem; background: #f2effe }
+#status:empty { margin: 0 }
+form { margin-top: 1.3rem }
+fieldset { margin: 0; border: 0; padding: 0; min-width: 0 }
+legend, label { font-weight: 650; padding: 0 }
+.answers { margin: .65rem 0 1.15rem; flex-wrap: wrap }
+.answers label, #name { border: 1px solid #87809c; padding: .75rem; border-radius: .7rem }
+.answers label { flex: 1 1 6rem; justify-content: center }
+.answers label:has(:checked) { color: var(--purple); border-color: currentColor; background: #f4f1ff; box-shadow: inset 0 0 0 1px currentColor }
+[type=radio] { margin: 0; width: 1.15rem; height: 1.15rem; accent-color: var(--purple) }
+#name { display: block; width: 100%; margin-top: .45rem }
+#privacy, .hint { font-size: .9rem; color: #58526a }
+.hint { border-top: 1px dashed #d9d4e5; margin: 1.5rem 0 0; padding-top: 1rem }
+.primary { width: 100%; color: white; background: var(--purple); border-radius: .8rem; margin-top: .9rem; text-decoration: none }
+.primary:hover { background: #392097 }
+:focus-visible { outline: 3px solid #08786d; outline-offset: 3px }
+button:disabled { opacity: .65; cursor: wait }

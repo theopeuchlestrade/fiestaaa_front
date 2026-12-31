@@ -93,6 +93,18 @@ async function installFixtures(context, origin) {
         return reply({ event });
       case 'GET /ws-ticket': return reply({ ticket: randomUUID() });
       case 'GET /events/42': return reply(event);
+      case 'GET /events/43': return reply({ ...event, event_id: 43, owner_email: accounts[1].email });
+      case 'GET /events/43/group-link':
+        return state.group ? reply(state.group) : reply({}, 404);
+      case 'POST /events/43/group-link':
+        if (state.session !== accounts[1] || data.label !== 'Picnic' || data.date !== event.date_event ||
+            data.capacity !== 10 || data.ttl_hours !== 48) break;
+        state.group = { label: data.label, date: data.date, active: true,
+          capacity: data.capacity, occupied: 0, expires_at: 4102444800 };
+        return reply({ token: randomUUID(), expires_at: state.group.expires_at }, 201);
+      case 'GET /events/43/invitations':
+      case 'GET /events/43/group-responses':
+      case 'GET /me/friends':
       case 'GET /events':
       case 'GET /friends/requests':
       case 'GET /my/invitations':
@@ -274,6 +286,20 @@ export async function runJourneys(browser, viewport, url, timeoutMs) {
     assert.equal(fixtures.session.public_id, accounts[1].public_id);
     await button('Add a password').click();
     await visible(page.getByText('Password sign-in is enabled.'));
+    step = 'owner group replies';
+    await page.goto('/events/43/participants');
+    await button('Group replies').click();
+    step = 'private label approval';
+    const label = 'Public label (1–80 characters)';
+    await input(label).click();
+    await typeFocused(label, 'Picnic');
+    await page.getByRole('checkbox', { name: /I approve this label/ }).click();
+    step = 'group link creation';
+    await button('Enable sharing').click();
+    await button('Show QR').click();
+    step = 'local QR dialog';
+    await button('Close').click();
+    assert(fixtures.group?.active);
     for (const [key, text] of [
       ['used', 'This invitation link has already been used.'],
       ['expired', 'Share link invalid or expired.'],
