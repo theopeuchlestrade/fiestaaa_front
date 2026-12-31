@@ -9,10 +9,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:fiestaaa_front/src/features/auth/domain/session_data.dart';
 import 'package:fiestaaa_front/src/features/notifications/data/notifications_api.dart';
 
-import 'config.dart';
 import 'firebase_messaging_support.dart';
 import 'web_notification_stub.dart'
-    if (dart.library.html) 'web_notification_html.dart'
+    if (dart.library.js_interop) 'web_notification_html.dart'
     as web_notif;
 
 typedef FirebaseMessagingSupportChecker = Future<bool> Function();
@@ -31,7 +30,9 @@ class PushNotificationIntent {
   bool get opensFriendRequests =>
       type == 'friend_request' || type == 'friend_response';
 
-  String? get route => opensFriendRequests
+  String? get route => type == 'web_home'
+      ? '/events'
+      : opensFriendRequests
       ? '/friends'
       : eventId != null && eventId! > 0
       ? '/events/$eventId'
@@ -134,7 +135,7 @@ class PushNotificationService {
   bool get isInitialized => _initialized;
 
   Future<void> init() async {
-    if (_initialized) return;
+    if (kIsWeb || _initialized) return;
     try {
       if (!await _canUseFirebaseMessaging()) {
         _blockPushNotifications();
@@ -203,7 +204,23 @@ class PushNotificationService {
     }
   }
 
+  @visibleForTesting
+  void handleWebIntent(String destination, int? id) {
+    final intent = switch (destination) {
+      'friends' => const PushNotificationIntent(type: 'friend_request'),
+      'event' => PushNotificationIntent(type: 'web_event', eventId: id),
+      'home' => const PushNotificationIntent(type: 'web_home'),
+      _ => null,
+    };
+    if (intent?.route != null && !_intentController.isClosed) {
+      _intentController.add(intent!);
+    }
+  }
+
   Future<void> syncSession(SessionData session) async {
+    if (kIsWeb) {
+      return web_notif.bind(session.publicId, handleWebIntent);
+    }
     _session = session;
     if (!_initialized) {
       await init();
@@ -285,6 +302,7 @@ class PushNotificationService {
   }
 
   Future<void> clearSession() async {
+    if (kIsWeb) return web_notif.logout();
     _syncRetryTimer?.cancel();
     _syncRetryTimer = null;
     _syncRetryAttempt = 0;
@@ -294,9 +312,8 @@ class PushNotificationService {
           authToken: _session!.token,
           token: _registeredFid!,
         );
-      } catch (error, stackTrace) {
-        debugPrint('Fiestaaa push device delete failed: $error');
-        debugPrintStack(stackTrace: stackTrace);
+      } catch (_) {
+        // Never log provider identifiers or response bodies.
       }
     }
     _session = null;
@@ -346,9 +363,7 @@ class PushNotificationService {
   Future<void> _register() async {
     try {
       if (!await _hasApnsTokenIfNeeded()) return;
-      await _messaging.register(
-        vapidKey: kIsWeb && fcmWebVapidKey.isNotEmpty ? fcmWebVapidKey : null,
-      );
+      await _messaging.register();
     } catch (_) {}
   }
 
@@ -438,14 +453,6 @@ class PushNotificationService {
   Future<void> _handleForegroundMessage(RemoteMessage message) async {
     final notif = message.notification;
     if (notif == null) return;
-
-    if (kIsWeb) {
-      await web_notif.showWebNotification(
-        notif.title ?? 'Notification',
-        notif.body ?? '',
-      );
-      return;
-    }
 
     // iOS already presents the remote notification through Firebase's
     // foreground presentation options. A local copy would display it twice.

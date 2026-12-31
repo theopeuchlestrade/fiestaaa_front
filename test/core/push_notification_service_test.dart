@@ -6,6 +6,23 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('web notifications accept only authorized route types', () async {
+    final service = PushNotificationService.testing();
+    final routes = <String?>[];
+    final subscription = service.intents.listen(
+      (intent) => routes.add(intent.route),
+    );
+    service.handleWebIntent('event', 42);
+    service.handleWebIntent('friends', null);
+    service.handleWebIntent('home', null);
+    service.handleWebIntent('event', -1);
+    service.handleWebIntent('https://example.test', null);
+    await Future<void>.delayed(Duration.zero);
+    expect(routes, ['/events/42', '/friends', '/events']);
+    await subscription.cancel();
+    await service.dispose();
+  });
+
   test('local payload preserves friendship and event destinations', () {
     for (final intent in [
       const PushNotificationIntent(type: 'friend_request', requestId: 4),

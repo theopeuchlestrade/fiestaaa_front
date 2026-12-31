@@ -124,6 +124,18 @@ export async function runJourneys(browser, viewport, url, timeoutMs) {
     ...viewport, locale: 'en-US', baseURL: origin,
     serviceWorkers: browser.browserType().name() === 'chromium' ? 'allow' : 'block',
   });
+  if (browser.browserType().name() === 'chromium') {
+    await context.addInitScript(() => {
+      window.permissionRequests = 0;
+      window.Notification = {
+        permission: 'default',
+        async requestPermission() {
+          window.permissionRequests++;
+          return this.permission = 'denied';
+        },
+      };
+    });
+  }
   const fixtures = await installFixtures(context, origin);
   const { links } = fixtures;
   const page = await context.newPage();
@@ -171,6 +183,14 @@ export async function runJourneys(browser, viewport, url, timeoutMs) {
     assert(connect?.some(source => source === api));
     await path('/auth');
     await login(accounts[0]);
+    if (browser.browserType().name() === 'chromium') {
+      step = 'web reminders require an explicit gesture and handle refusal';
+      await visible(button('Enable'));
+      assert.equal(await page.evaluate(() => window.permissionRequests), 0);
+      await button('Enable').click();
+      await visible(page.getByText('Allow notifications in browser settings.', { exact: false }));
+      assert.equal(await page.evaluate(() => window.permissionRequests), 1);
+    }
     step = 'document metadata';
     assert.equal(await page.locator('html').getAttribute('lang'), 'en');
     assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'), manifest.theme_color);
