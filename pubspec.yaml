@@ -53,6 +53,7 @@ dependencies:
   package_info_plus: ^10.2.2
 
 dev_dependencies:
+  crypto: ^3.0.7
   firebase_core_platform_interface: 8.2.0
   firebase_messaging_platform_interface: 4.12.1
   plugin_platform_interface: 2.1.8

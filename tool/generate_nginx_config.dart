@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 
 String _argument(List<String> arguments, String name) {
   final prefix = '--$name=';
@@ -73,10 +76,34 @@ void main(List<String> arguments) {
       )
       .toString();
 
-  final rendered = File(templatePath)
+  var rendered = File(templatePath)
       .readAsStringSync()
       .replaceAll('{{FIESTAAA_API_ORIGIN}}', apiOrigin)
       .replaceAll('{{FIESTAAA_WS_ORIGIN}}', wsOrigin);
+  if (rendered.contains('{{GUEST_SCRIPT}}')) {
+    if (apiUri.userInfo.isNotEmpty || apiUri.hasQuery || apiUri.hasFragment) {
+      throw ArgumentError('The guest API URL must be a public base URL');
+    }
+    final api = apiUri.toString().replaceFirst(RegExp(r'/+$'), '');
+    final script = File('tool/guest/guest.js').readAsStringSync();
+    final style = File('tool/guest/guest.css').readAsStringSync();
+    final page = File('tool/guest/page.html')
+        .readAsStringSync()
+        .replaceFirst('{{API}}', const HtmlEscape().convert(api))
+        .replaceFirst('{{SCRIPT}}', script)
+        .replaceFirst('{{STYLE}}', style);
+    final target =
+        arguments.any((argument) => argument.startsWith('--guest-output='))
+        ? File(_argument(arguments, 'guest-output'))
+        : File.fromUri(File(outputPath).absolute.uri.resolve('guest.html'));
+    target.parent.createSync(recursive: true);
+    target.writeAsStringSync(page);
+    String digest(String text) =>
+        base64.encode(sha256.convert(utf8.encode(text)).bytes);
+    rendered = rendered
+        .replaceAll('{{GUEST_SCRIPT}}', digest(script))
+        .replaceAll('{{GUEST_STYLE}}', digest(style));
+  }
   if (rendered.contains('{{FIESTAAA_')) {
     throw StateError('The nginx template still contains unresolved values');
   }
